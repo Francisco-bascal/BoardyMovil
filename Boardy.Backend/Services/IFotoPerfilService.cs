@@ -8,5 +8,7 @@ namespace Boardy.Backend.Services
         Task<ResultadoOperacion<string>> GuardarAsync(string usuarioId, IFormFile archivo, CancellationToken cancellationToken = default);
 
         Task<ResultadoOperacion> QuitarAsync(Usuario usuario);
+
+        void BorrarArchivo(string ruta);
     }
 }

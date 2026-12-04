@@ -157,11 +157,13 @@ namespace Boardy.Backend.Migrations
 
                     b.HasKey("InvitacionTableroId");
 
-                    b.HasIndex("TableroId");
-
                     b.HasIndex("UsuarioInvitadoId");
 
                     b.HasIndex("UsuarioInvitadorId");
+
+                    b.HasIndex("TableroId", "UsuarioInvitadoId")
+                        .IsUnique()
+                        .HasFilter("[Estado] = 'Pendiente'");
 
                     b.ToTable("InvitacionTableros");
                 });
@@ -209,7 +211,9 @@ namespace Boardy.Backend.Migrations
 
                     b.HasIndex("EstadoTareaId");
 
-                    b.HasIndex("TableroId");
+                    b.HasIndex("TableroId", "EstadoTareaId")
+                        .IsUnique()
+                        .HasFilter("[EstadoTareaId] IS NOT NULL");
 
                     b.ToTable("ListaTareas");
                 });

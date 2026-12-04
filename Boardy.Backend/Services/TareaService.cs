@@ -1,3 +1,4 @@
+using System.Data;
 using System.Linq.Expressions;
 using Boardy.Backend.Comun;
 using Boardy.Backend.Data;
@@ -81,6 +82,8 @@ namespace Boardy.Backend.Services
                 return ResultadoOperacion<TareaDto>.Fallo(nameof(dto.EstadoTareaId), "El estado seleccionado no existe en el tablero.");
             }
 
+            // Serializable: el cálculo y la renumeración del orden no se pisan con otro pedido simultáneo.
+            await using var transaccion = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
             var ultimoOrden = await _context.Tareas
                 .Where(t => t.ListaTareaId == listaTareaId)
                 .MaxAsync(t => (int?)t.Orden, cancellationToken) ?? 0;
@@ -99,6 +102,7 @@ namespace Boardy.Backend.Services
             _context.Tareas.Add(tarea);
             _auditoria.Registrar(lista.TableroId, $"Creó la tarea \"{tarea.Titulo}\".");
             await _context.SaveChangesAsync(cancellationToken);
+            await transaccion.CommitAsync(cancellationToken);
 
             return ResultadoOperacion<TareaDto>.Exitoso((await ConsultarDto(tarea.TareaId, cancellationToken))!, "Tarea creada correctamente.");
         }
@@ -160,6 +164,8 @@ namespace Boardy.Backend.Services
                 return ResultadoOperacion<TareaDto>.Fallo(nameof(dto.ListaTareaId), "La lista de destino pertenece a otro tablero.");
             }
 
+            // Serializable: el cálculo y la renumeración del orden no se pisan con otro pedido simultáneo.
+            await using var transaccion = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
             var listaOrigenId = tarea.ListaTareaId;
 
             var tareasDestino = await _context.Tareas
@@ -186,6 +192,7 @@ namespace Boardy.Backend.Services
 
             _auditoria.Registrar(listaDestino.TableroId, $"Movió la tarea \"{tarea.Titulo}\" a \"{listaDestino.Nombre}\".");
             await _context.SaveChangesAsync(cancellationToken);
+            await transaccion.CommitAsync(cancellationToken);
 
             return ResultadoOperacion<TareaDto>.Exitoso((await ConsultarDto(tareaId, cancellationToken))!, "Tarea movida correctamente.");
         }
@@ -290,6 +297,8 @@ namespace Boardy.Backend.Services
                 return ResultadoOperacion.NoExiste("La tarea no existe.");
             }
 
+            // Serializable: el cálculo y la renumeración del orden no se pisan con otro pedido simultáneo.
+            await using var transaccion = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
             var listaTareaId = tarea.ListaTareaId;
             _context.Tareas.Remove(tarea);
 
@@ -302,6 +311,7 @@ namespace Boardy.Backend.Services
             var tableroId = await ObtenerTableroIdAsync(tareaId, cancellationToken);
             _auditoria.Registrar(tableroId!.Value, $"Eliminó la tarea \"{tarea.Titulo}\".");
             await _context.SaveChangesAsync(cancellationToken);
+            await transaccion.CommitAsync(cancellationToken);
 
             return ResultadoOperacion.Exitoso("Tarea eliminada correctamente.");
         }

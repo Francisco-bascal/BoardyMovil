@@ -61,6 +61,12 @@ namespace Boardy.Backend.Services
             var ruta = $"/{Carpeta}/{nombre}";
             var resultado = await ActualizarAsync(usuario, ruta, "Foto de perfil actualizada.");
 
+            // Si no se pudo guardar en la base, el archivo nuevo no queda huérfano en uploads.
+            if (!resultado.Exito)
+            {
+                BorrarArchivo(ruta);
+            }
+
             return resultado.Exito
                 ? ResultadoOperacion<string>.Exitoso(ruta, resultado.Mensaje)
                 : ResultadoOperacion<string>.Fallo(resultado.Mensaje!);
@@ -86,10 +92,16 @@ namespace Boardy.Backend.Services
 
             if (anterior is not null)
             {
-                File.Delete(Path.Combine(_entorno.WebRootPath, Carpeta, Path.GetFileName(anterior)));
+                BorrarArchivo(anterior);
             }
 
             return ResultadoOperacion.Exitoso(mensaje);
+        }
+
+        // Borra el archivo de una ruta pública (/uploads/x.png); solo el nombre, para no salir de la carpeta.
+        public void BorrarArchivo(string ruta)
+        {
+            File.Delete(Path.Combine(_entorno.WebRootPath, Carpeta, Path.GetFileName(ruta)));
         }
 
         // Se valida el contenido real: la extensión y el Content-Type los controla el cliente.

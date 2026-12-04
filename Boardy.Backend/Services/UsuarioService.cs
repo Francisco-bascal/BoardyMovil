@@ -253,10 +253,9 @@ namespace Boardy.Backend.Services
                 return ResultadoOperacion.Fallo("Sos el único administrador de la plataforma: asigná otro antes de borrar tu cuenta.");
             }
 
-            if (usuario.FotoPerfil is not null)
-            {
-                await _fotoPerfilService.QuitarAsync(usuario);
-            }
+            // Todo el borrado se confirma junto: si algo falla, la cuenta queda como estaba.
+            await using var transaccion = await _context.Database.BeginTransactionAsync(cancellationToken);
+            var fotoAnterior = usuario.FotoPerfil;
 
             _context.TareaMiembros.RemoveRange(await _context.TareaMiembros.Where(m => m.TableroMiembro.UsuarioId == usuario.Id).ToListAsync(cancellationToken));
             _context.TableroMiembros.RemoveRange(await _context.TableroMiembros.Where(m => m.UsuarioId == usuario.Id).ToListAsync(cancellationToken));
@@ -278,13 +277,24 @@ namespace Boardy.Backend.Services
             usuario.PhoneNumber = null;
             usuario.PasswordHash = null;
             usuario.Estado = false;
+            usuario.FotoPerfil = null;
 
             // Cambiar el sello guarda todo lo anterior e invalida los tokens emitidos.
             var resultado = await _userManager.UpdateSecurityStampAsync(usuario);
+            if (!resultado.Succeeded)
+            {
+                return ResultadoOperacion.Fallo(Errores(resultado));
+            }
 
-            return resultado.Succeeded
-                ? ResultadoOperacion.Exitoso("Tu cuenta fue eliminada.")
-                : ResultadoOperacion.Fallo(Errores(resultado));
+            await transaccion.CommitAsync(cancellationToken);
+
+            // El archivo se borra recién después de confirmar: si la transacción fallara, la foto seguiría referenciada.
+            if (fotoAnterior is not null)
+            {
+                _fotoPerfilService.BorrarArchivo(fotoAnterior);
+            }
+
+            return ResultadoOperacion.Exitoso("Tu cuenta fue eliminada.");
         }
 
         private async Task<(Usuario? Usuario, ResultadoOperacion? Error)> ObtenerOtroUsuarioAsync(string usuarioId, string usuarioActualId)

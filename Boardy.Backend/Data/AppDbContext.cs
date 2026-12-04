@@ -107,6 +107,8 @@ namespace Boardy.Backend.Data
             {
                 entity.HasKey(i => i.InvitacionTableroId);
                 entity.Property(i => i.Estado).HasConversion<string>().HasMaxLength(50);
+                // Una sola invitación pendiente por usuario y tablero (la base lo garantiza ante pedidos simultáneos).
+                entity.HasIndex(i => new { i.TableroId, i.UsuarioInvitadoId }).IsUnique().HasFilter("[Estado] = 'Pendiente'");
                 entity.HasOne(i => i.UsuarioInvitado).WithMany(u => u.InvitacionesRecibidas).HasForeignKey(i => i.UsuarioInvitadoId).OnDelete(DeleteBehavior.Restrict);
                 entity.HasOne(i => i.UsuarioInvitador).WithMany(u => u.InvitacionesEnviadas).HasForeignKey(i => i.UsuarioInvitadorId).OnDelete(DeleteBehavior.Restrict);
                 entity.HasOne(i => i.Tablero).WithMany(t => t.Invitaciones).HasForeignKey(i => i.TableroId).OnDelete(DeleteBehavior.Cascade);
@@ -117,6 +119,8 @@ namespace Boardy.Backend.Data
                 entity.HasKey(l => l.ListaTareaId);
                 entity.HasOne(l => l.Tablero).WithMany(t => t.ListasTarea).HasForeignKey(l => l.TableroId).OnDelete(DeleteBehavior.Cascade);
                 entity.HasOne(l => l.EstadoTarea).WithMany(e => e.Listas).HasForeignKey(l => l.EstadoTareaId).OnDelete(DeleteBehavior.Restrict);
+                // En Kanban, una sola lista por estado; las listas sin estado (esquema libre) no cuentan.
+                entity.HasIndex(l => new { l.TableroId, l.EstadoTareaId }).IsUnique().HasFilter("[EstadoTareaId] IS NOT NULL");
             });
 
             modelBuilder.Entity<Tarea>(entity =>

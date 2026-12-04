@@ -111,12 +111,15 @@ namespace Boardy.Backend.Services
                 }
             });
 
+            // Tablero y su registro de auditoría se confirman juntos: el id recién existe tras el primer guardado.
+            await using var transaccion = await _context.Database.BeginTransactionAsync(cancellationToken);
             _context.Tableros.Add(tablero);
             await _context.SaveChangesAsync(cancellationToken);
 
             // El id del tablero recién existe tras el primer guardado.
             _auditoria.Registrar(tablero.TableroId, $"Creó el tablero \"{tablero.Nombre}\".");
             await _context.SaveChangesAsync(cancellationToken);
+            await transaccion.CommitAsync(cancellationToken);
 
             return ResultadoOperacion<TableroDto>.Exitoso(Mapear(tablero), "Tablero creado correctamente.");
         }

@@ -66,6 +66,7 @@ namespace Boardy.MAUI.Servicios
             }
 
             HttpResponseMessage respuesta;
+
             try
             {
                 respuesta = await _http.SendAsync(solicitud);

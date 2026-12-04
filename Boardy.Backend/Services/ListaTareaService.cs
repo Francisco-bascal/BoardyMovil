@@ -1,3 +1,4 @@
+using System.Data;
 using Boardy.Backend.Comun;
 using Boardy.Backend.Data;
 using Boardy.Backend.DTOs;
@@ -72,6 +73,8 @@ namespace Boardy.Backend.Services
                 return ResultadoOperacion<ListaTareaDto>.Fallo(nameof(dto.EstadoTareaId), error);
             }
 
+            // Serializable: el cálculo y la renumeración del orden no se pisan con otro pedido simultáneo.
+            await using var transaccion = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
             var ultimoOrden = await _context.ListaTareas
                 .Where(l => l.TableroId == tableroId)
                 .MaxAsync(l => (int?)l.Orden, cancellationToken) ?? 0;
@@ -88,6 +91,7 @@ namespace Boardy.Backend.Services
             _context.ListaTareas.Add(lista);
             _auditoria.Registrar(tableroId, $"Creó la lista \"{lista.Nombre}\".");
             await _context.SaveChangesAsync(cancellationToken);
+            await transaccion.CommitAsync(cancellationToken);
 
             return ResultadoOperacion<ListaTareaDto>.Exitoso(Mapear(lista), "Lista creada correctamente.");
         }
@@ -134,6 +138,8 @@ namespace Boardy.Backend.Services
                 return ResultadoOperacion.NoExiste("La lista no existe.");
             }
 
+            // Serializable: el cálculo y la renumeración del orden no se pisan con otro pedido simultáneo.
+            await using var transaccion = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken);
             var listas = await _context.ListaTareas
                 .Where(l => l.TableroId == lista.TableroId)
                 .OrderBy(l => l.Orden)
@@ -149,6 +155,7 @@ namespace Boardy.Backend.Services
 
             _auditoria.Registrar(lista.TableroId, $"Reordenó la lista \"{lista.Nombre}\".");
             await _context.SaveChangesAsync(cancellationToken);
+            await transaccion.CommitAsync(cancellationToken);
 
             return ResultadoOperacion.Exitoso("Lista reordenada correctamente.");
         }

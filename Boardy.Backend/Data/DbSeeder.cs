@@ -20,9 +20,14 @@ namespace Boardy.Backend.Data
 
             await SeedRolesIdentityAsync(scope.ServiceProvider);
             await SeedRolesMiembroAsync(context);
-            var administrador = await SeedAdministradorAsync(scope.ServiceProvider);
-            await SeedTableroDemoAsync(context, administrador);
-            await SeedEtiquetasTableroDemoAsync(context);
+            var (administrador, esPrimerArranque) = await SeedAdministradorAsync(scope.ServiceProvider);
+
+            // El tablero de ejemplo se siembra una sola vez, cuando se crea el administrador:
+            // si después se borra, no reaparece ni se tocan los tableros de los usuarios.
+            if (esPrimerArranque)
+            {
+                await SeedTableroDemoAsync(context, administrador);
+            }
         }
 
         private static async Task SeedRolesIdentityAsync(IServiceProvider services)
@@ -36,24 +41,6 @@ namespace Boardy.Backend.Data
                     await roleManager.CreateAsync(new IdentityRole(nombre));
                 }
             }
-        }
-
-        private static async Task SeedEtiquetasTableroDemoAsync(AppDbContext context)
-        {
-            var tablero = await context.Tableros.OrderBy(t => t.TableroId).FirstOrDefaultAsync();
-
-            if (tablero is null || await context.Etiquetas.AnyAsync(e => e.TableroId == tablero.TableroId))
-            {
-                return;
-            }
-
-            context.Etiquetas.AddRange(
-                new Etiqueta { TableroId = tablero.TableroId, Nombre = "Bug", Descripcion = "Error a corregir.", Color = "#DC3545" },
-                new Etiqueta { TableroId = tablero.TableroId, Nombre = "Mejora", Descripcion = "Mejora funcional.", Color = "#0D6EFD" },
-                new Etiqueta { TableroId = tablero.TableroId, Nombre = "Urgente", Descripcion = "Requiere atención inmediata.", Color = "#FD7E14" },
-                new Etiqueta { TableroId = tablero.TableroId, Nombre = "Documentación", Descripcion = "Trabajo de documentación.", Color = "#6C757D" });
-
-            await context.SaveChangesAsync();
         }
 
         private static async Task SeedRolesMiembroAsync(AppDbContext context)
@@ -86,10 +73,11 @@ namespace Boardy.Backend.Data
             await context.SaveChangesAsync();
         }
 
-        private static async Task<Usuario> SeedAdministradorAsync(IServiceProvider services)
+        private static async Task<(Usuario Administrador, bool EsNuevo)> SeedAdministradorAsync(IServiceProvider services)
         {
             var userManager = services.GetRequiredService<UserManager<Usuario>>();
             var administrador = await userManager.FindByEmailAsync(EmailAdministrador);
+            var esNuevo = administrador is null;
 
             if (administrador is null)
             {
@@ -117,16 +105,11 @@ namespace Boardy.Backend.Data
                 await userManager.AddToRoleAsync(administrador, "Administrador");
             }
 
-            return administrador;
+            return (administrador, esNuevo);
         }
 
         private static async Task SeedTableroDemoAsync(AppDbContext context, Usuario administrador)
         {
-            if (await context.Tableros.AnyAsync())
-            {
-                return;
-            }
-
             var estados = EstadoTareaService.CrearEstadosBase();
             var rolPropietario = await context.RolMiembros.FirstAsync(r => r.Nombre == RolesTablero.Propietario);
 
@@ -194,6 +177,10 @@ namespace Boardy.Backend.Data
             });
 
             estados.ForEach(tablero.Estados.Add);
+            tablero.Etiquetas.Add(new Etiqueta { Nombre = "Bug", Descripcion = "Error a corregir.", Color = "#DC3545" });
+            tablero.Etiquetas.Add(new Etiqueta { Nombre = "Mejora", Descripcion = "Mejora funcional.", Color = "#0D6EFD" });
+            tablero.Etiquetas.Add(new Etiqueta { Nombre = "Urgente", Descripcion = "Requiere atención inmediata.", Color = "#FD7E14" });
+            tablero.Etiquetas.Add(new Etiqueta { Nombre = "Documentación", Descripcion = "Trabajo de documentación.", Color = "#6C757D" });
             tablero.ListasTarea.Add(listaPendiente);
             tablero.ListasTarea.Add(listaEnProgreso);
             tablero.ListasTarea.Add(listaFinalizada);
