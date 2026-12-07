@@ -307,7 +307,8 @@ namespace Boardy.Backend.Services
 
             var usuario = await _userManager.FindByIdAsync(usuarioId);
 
-            return usuario is null
+            // Una cuenta eliminada queda anonimizada (sin correo): no se puede reactivar ni hacer administradora.
+            return usuario is null || usuario.Email is null
                 ? (null, ResultadoOperacion.NoExiste("El usuario no existe."))
                 : (usuario, null);
         }

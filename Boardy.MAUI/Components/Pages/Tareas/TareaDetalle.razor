@@ -35,6 +35,7 @@ else
         <div class="d-flex flex-wrap gap-2 mb-3">
             <span class="etiqueta prioridad-@_tarea.Prioridad">Prioridad @_tarea.Prioridad</span>
             <span class="etiqueta" style="background:var(--superficie-alta)">Lista: @_tarea.ListaNombre</span>
+            <span class="etiqueta" style="background:var(--superficie-alta)">Creada @_tarea.FechaCreacion.ToLocalTime().ToString("dd/MM/yyyy")</span>
             @if (_tarea.FechaVencimiento is { } vence)
             {
                 <span class="etiqueta" style="background:var(--superficie-alta)">Vence @vence.ToString("dd/MM/yyyy")</span>
@@ -141,7 +142,8 @@ else
                     <div class="small text-muted">@comentario.UsuarioNombre · @comentario.FechaCreacion.ToLocalTime().ToString("dd/MM HH:mm")</div>
                     <div>@comentario.Contenido</div>
                 </div>
-                @if (PuedeAdministrar || comentario.UsuarioId == Sesion.Usuario?.UsuarioId)
+                @* El backend exige poder colaborar para eliminar: un autor que pasó a Lector ya no puede. *@
+                @if (PuedeAdministrar || (PuedeColaborar && comentario.UsuarioId == Sesion.Usuario?.UsuarioId))
                 {
                     <button class="btn btn-sm text-muted p-0" @onclick="() => EliminarComentarioAsync(comentario.ComentarioId)" aria-label="Eliminar comentario">
                         <Icono Nombre="basura" Tamano="18" />

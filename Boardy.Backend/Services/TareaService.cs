@@ -339,6 +339,7 @@ namespace Boardy.Backend.Services
                 TareaId = t.TareaId,
                 Titulo = t.Titulo,
                 Descripcion = t.Descripcion,
+                FechaCreacion = t.FechaCreacion,
                 FechaVencimiento = t.FechaVencimiento,
                 Prioridad = t.Prioridad,
                 Orden = t.Orden,

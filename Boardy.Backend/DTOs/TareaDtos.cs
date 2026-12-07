@@ -12,6 +12,8 @@ namespace Boardy.Backend.DTOs
 
         public string Descripcion { get; set; } = string.Empty;
 
+        public DateTime FechaCreacion { get; set; }
+
         public DateTime? FechaVencimiento { get; set; }
 
         public PrioridadTarea Prioridad { get; set; }
