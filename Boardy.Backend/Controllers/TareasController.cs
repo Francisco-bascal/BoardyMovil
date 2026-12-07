@@ -37,6 +37,13 @@ namespace Boardy.Backend.Controllers
             return Ok(await _tareaService.ListarPorTableroAsync(tableroId, cancellationToken));
         }
 
+        // Tareas asignadas al usuario actual, sin finalizar, de todos sus tableros.
+        [HttpGet("tareas/asignadas")]
+        public async Task<ActionResult<IReadOnlyList<TareaDto>>> ListarAsignadas(CancellationToken cancellationToken)
+        {
+            return Ok(await _tareaService.ListarAsignadasAsync(UsuarioId, cancellationToken));
+        }
+
         [HttpGet("tareas/{id:int}")]
         public async Task<ActionResult<TareaDto>> Obtener(int id, CancellationToken cancellationToken)
         {

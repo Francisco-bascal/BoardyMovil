@@ -14,6 +14,8 @@ namespace Boardy.MAUI.Servicios
 
         public Task<ResultadoApi<List<TareaDto>>> ListarPorTableroAsync(int tableroId) => _api.GetAsync<List<TareaDto>>($"api/tableros/{tableroId}/tareas");
 
+        public Task<ResultadoApi<List<TareaDto>>> ListarAsignadasAsync() => _api.GetAsync<List<TareaDto>>("api/tareas/asignadas");
+
         public Task<ResultadoApi<TareaDto>> ObtenerAsync(int tareaId) => _api.GetAsync<TareaDto>($"api/tareas/{tareaId}");
 
         public Task<ResultadoApi<TareaDto>> CrearAsync(int listaTareaId, CrearTareaDto dto) => _api.PostAsync<TareaDto>($"api/listas/{listaTareaId}/tareas", dto);

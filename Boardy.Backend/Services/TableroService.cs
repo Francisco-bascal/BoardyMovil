@@ -60,11 +60,6 @@ namespace Boardy.Backend.Services
                 : ResultadoOperacion<TableroDetalleDto>.Exitoso(tablero);
         }
 
-        public async Task<bool> EsKanbanAsync(int tableroId, CancellationToken cancellationToken = default)
-        {
-            return await _context.Tableros.AnyAsync(t => t.TableroId == tableroId && t.EsKanban == true, cancellationToken);
-        }
-
         public async Task<ResultadoOperacion<TableroDto>> CrearAsync(CrearTableroDto dto, string usuarioId, CancellationToken cancellationToken = default)
         {
             var rolPropietarioId = await _context.RolMiembros

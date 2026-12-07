@@ -1,0 +1,54 @@
+@page "/mis-tareas"
+@inject TareaServicio TareaServicio
+
+<Encabezado Titulo="Mis tareas" />
+
+<p class="text-muted small">Tareas asignadas a vos que todavía no están finalizadas, de todos tus tableros.</p>
+
+<MensajeError Texto="@_error" />
+
+@if (_tareas is null)
+{
+    <div class="cargando"><div class="spinner-border text-primary"></div></div>
+}
+else if (_tareas.Count == 0)
+{
+    <p class="vacio">No tenés tareas pendientes asignadas.</p>
+}
+else
+{
+    @foreach (var grupo in _tareas.GroupBy(t => new { t.TableroId, t.TableroNombre }))
+    {
+        <a class="grupo-titulo d-block text-reset text-decoration-none mt-3 mb-2" href="tableros/@grupo.Key.TableroId">@grupo.Key.TableroNombre</a>
+
+        @foreach (var tarea in grupo)
+        {
+            <a class="tarjeta text-reset text-decoration-none" href="tareas/@tarea.TareaId">
+                <div class="tarjeta-cuerpo">
+                    <p class="tarjeta-titulo recortar">@tarea.Titulo</p>
+                    <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                        <span class="etiqueta prioridad-@tarea.Prioridad">@tarea.Prioridad</span>
+                        <span class="tarjeta-sub m-0">@tarea.EstadoNombre</span>
+                        @if (tarea.FechaVencimiento is { } vence)
+                        {
+                            <span class="tarjeta-sub m-0">Vence @vence.ToString("dd/MM")</span>
+                        }
+                    </div>
+                </div>
+            </a>
+        }
+    }
+}
+
+@code {
+    private List<TareaDto>? _tareas;
+    private string? _error;
+
+    // El backend ya las devuelve ordenadas por tablero y por vencimiento (las sin fecha al final).
+    protected override async Task OnInitializedAsync()
+    {
+        var resultado = await TareaServicio.ListarAsignadasAsync();
+        _tareas = resultado.Datos ?? new();
+        _error = resultado.Error;
+    }
+}

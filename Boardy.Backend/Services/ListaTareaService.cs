@@ -46,15 +46,6 @@ namespace Boardy.Backend.Services
                 .FirstOrDefaultAsync(cancellationToken);
         }
 
-        public async Task<int?> ObtenerEstadoAsync(int listaTareaId, CancellationToken cancellationToken = default)
-        {
-            return await _context.ListaTareas
-                .AsNoTracking()
-                .Where(l => l.ListaTareaId == listaTareaId)
-                .Select(l => l.EstadoTareaId)
-                .FirstOrDefaultAsync(cancellationToken);
-        }
-
         public async Task<ResultadoOperacion<ListaTareaDto>> CrearAsync(int tableroId, CrearListaTareaDto dto, CancellationToken cancellationToken = default)
         {
             var tablero = await _context.Tableros

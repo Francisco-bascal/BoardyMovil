@@ -345,3 +345,12 @@ hr { border-color: var(--borde); opacity: 1; }
         z-index: 30;
     }
 }
+
+/* Título de cada tablero en "Mis tareas": mismo estilo que los títulos de sección. */
+.grupo-titulo {
+    font-size: .8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--texto-suave);
+}

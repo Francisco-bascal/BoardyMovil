@@ -65,6 +65,10 @@ namespace Boardy.Backend.Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            // IdentityDbContext crea sus tablas estándar. El sistema usa AspNetUsers, AspNetRoles y AspNetUserRoles.
+            // AspNetUserClaims, AspNetUserLogins, AspNetUserTokens y AspNetRoleClaims quedan vacías: son boilerplate
+            // de Identity (claims, login externo, tokens persistidos) y no conviene eliminarlas porque su
+            // UserStore/RoleStore espera que existan; quitarlas obligaría a reescribir esos almacenes.
             base.OnModelCreating(modelBuilder);
 
             modelBuilder.Entity<Comentario>(entity =>

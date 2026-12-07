@@ -34,7 +34,7 @@ namespace Boardy.Backend.Data
         {
             var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
 
-            foreach (var nombre in new[] { "Administrador", "Operador" })
+            foreach (var nombre in new[] { RolesGlobales.Administrador })
             {
                 if (!await roleManager.RoleExistsAsync(nombre))
                 {
