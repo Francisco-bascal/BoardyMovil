@@ -22,11 +22,11 @@ namespace Boardy.Backend.Data
             await SeedRolesMiembroAsync(context);
             var (administrador, esPrimerArranque) = await SeedAdministradorAsync(scope.ServiceProvider);
 
-            // El tablero de ejemplo se siembra una sola vez, cuando se crea el administrador:
+            // El tablero de ejemplo se siembra una sola vez, cuando se crea el administrador inicial:
             // si después se borra, no reaparece ni se tocan los tableros de los usuarios.
             if (esPrimerArranque)
             {
-                await SeedTableroDemoAsync(context, administrador);
+                await SeedTableroDemoAsync(context, administrador!);
             }
         }
 
@@ -73,9 +73,16 @@ namespace Boardy.Backend.Data
             await context.SaveChangesAsync();
         }
 
-        private static async Task<(Usuario Administrador, bool EsNuevo)> SeedAdministradorAsync(IServiceProvider services)
+        // Solo siembra el administrador inicial si la plataforma no tiene ningún administrador global.
+        private static async Task<(Usuario? Administrador, bool EsNuevo)> SeedAdministradorAsync(IServiceProvider services)
         {
             var userManager = services.GetRequiredService<UserManager<Usuario>>();
+
+            if ((await userManager.GetUsersInRoleAsync(RolesGlobales.Administrador)).Count > 0)
+            {
+                return (null, false);
+            }
+
             var administrador = await userManager.FindByEmailAsync(EmailAdministrador);
             var esNuevo = administrador is null;
 
@@ -100,10 +107,7 @@ namespace Boardy.Backend.Data
                 }
             }
 
-            if (!await userManager.IsInRoleAsync(administrador, "Administrador"))
-            {
-                await userManager.AddToRoleAsync(administrador, "Administrador");
-            }
+            await userManager.AddToRoleAsync(administrador, RolesGlobales.Administrador);
 
             return (administrador, esNuevo);
         }
