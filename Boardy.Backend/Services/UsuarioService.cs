@@ -272,20 +272,20 @@ namespace Boardy.Backend.Services
             usuario.Nombre = "Usuario";
             usuario.Apellido = "eliminado";
             usuario.UserName = $"eliminado-{Guid.NewGuid():N}";
+            usuario.NormalizedUserName = usuario.UserName.ToUpperInvariant();
             usuario.Email = null;
+            usuario.NormalizedEmail = null;
             usuario.EmailConfirmed = false;
             usuario.PhoneNumber = null;
             usuario.PasswordHash = null;
             usuario.Estado = false;
             usuario.FotoPerfil = null;
+            // Un sello nuevo invalida los tokens emitidos.
+            usuario.SecurityStamp = Guid.NewGuid().ToString();
 
-            // Cambiar el sello guarda todo lo anterior e invalida los tokens emitidos.
-            var resultado = await _userManager.UpdateSecurityStampAsync(usuario);
-            if (!resultado.Succeeded)
-            {
-                return ResultadoOperacion.Fallo(Errores(resultado));
-            }
-
+            // Se guarda con EF y no con UserManager: su validador exige un correo válido (RequireUniqueEmail),
+            // y una cuenta anonimizada queda justamente sin correo.
+            await _context.SaveChangesAsync(cancellationToken);
             await transaccion.CommitAsync(cancellationToken);
 
             // El archivo se borra recién después de confirmar: si la transacción fallara, la foto seguiría referenciada.
