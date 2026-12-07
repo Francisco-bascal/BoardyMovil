@@ -36,7 +36,7 @@ else
                 @lista.Nombre (@_tareas.Count(t => t.ListaTareaId == lista.ListaTareaId))
             </button>
         }
-        @if (PuedeAdministrar)
+        @if (PuedeCrearLista)
         {
             <a class="chip chip-neon text-decoration-none" href="tableros/@TableroId/listas/nueva">+ Lista</a>
         }
@@ -104,10 +104,17 @@ else
     private TableroDetalleDto? _tablero;
     private List<ListaTareaDto>? _listas;
     private List<TareaDto>? _tareas;
+    private List<EstadoTareaDto>? _estados;
     private int? _listaSeleccionadaId;
     private string? _error;
 
     private bool PuedeAdministrar => _tablero is not null && PermisosTablero.PuedeAdministrar(_tablero.RolUsuario);
+
+    // En Kanban cada lista necesita un estado propio: sin estados libres no se ofrece crear otra lista.
+    private bool PuedeCrearLista => PuedeAdministrar
+        && (_tablero!.EsKanban == false
+            || _estados is null
+            || _estados.Any(e => _listas!.All(l => l.EstadoTareaId != e.EstadoTareaId)));
 
     private ListaTareaDto? ListaSeleccionada => _listas?.FirstOrDefault(l => l.ListaTareaId == _listaSeleccionadaId);
 
@@ -117,19 +124,22 @@ else
 
     protected override async Task OnParametersSetAsync()
     {
-        // Las tres consultas viajan en paralelo.
+        // Las consultas viajan en paralelo.
         var consultaTablero = TableroServicio.ObtenerAsync(TableroId);
         var consultaListas = TableroServicio.ListarListasAsync(TableroId);
         var consultaTareas = TareaServicio.ListarPorTableroAsync(TableroId);
+        var consultaEstados = TableroServicio.ListarEstadosAsync(TableroId);
 
         var tablero = await consultaTablero;
         var listas = await consultaListas;
         var tareas = await consultaTareas;
+        var estados = await consultaEstados;
 
         _error = tablero.Error ?? listas.Error ?? tareas.Error;
         _tablero = tablero.Datos;
         _listas = listas.Datos?.OrderBy(l => l.Orden).ToList();
         _tareas = tareas.Datos;
+        _estados = estados.Datos;
         _listaSeleccionadaId ??= _listas?.FirstOrDefault()?.ListaTareaId;
     }
 }
