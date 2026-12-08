@@ -5,7 +5,10 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Boardy.Backend.Controllers
 {
-    /// <summary>Catálogo global de roles de miembro: fijo, de solo lectura para todos.</summary>
+    /// <summary>
+    /// Catálogo de roles de tablero: fijo y de solo lectura.
+    /// Cada endpoint: valida el permiso (ValidarAccesoAsync), llama al servicio y traduce el resultado (Responder).
+    /// </summary>
     [Route("api/catalogos")]
     public class CatalogosController : ControladorApiBase
     {
@@ -17,6 +20,9 @@ namespace Boardy.Backend.Controllers
             _rolMiembroService = rolMiembroService;
         }
 
+        // GET api/catalogos/roles-miembro
+        // Roles de tablero disponibles (para elegir el rol de un miembro).
+        // Permiso: cualquier usuario autenticado.
         [HttpGet("roles-miembro")]
         public async Task<ActionResult<IReadOnlyList<RolMiembroDto>>> ListarRoles(CancellationToken cancellationToken) =>
             Ok(await _rolMiembroService.ListarAsync(cancellationToken));

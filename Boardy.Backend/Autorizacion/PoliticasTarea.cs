@@ -1,12 +1,13 @@
 namespace Boardy.Backend.Autorizacion
 {
     /// <summary>
-    /// Políticas de autorización sobre una tarea concreta. Se evalúan con IAuthorizationService
-    /// usando el identificador de la tarea (int) como recurso.
+    /// Nombres de las políticas sobre una tarea concreta. Se evalúan pasando el TareaId (int) como recurso,
+    /// porque el permiso depende de la tarea (si el Operario está asignado), no solo del tablero.
     /// </summary>
     public static class PoliticasTarea
     {
-        // Mover, cambiar estado y etiquetar: Propietario y Administrador siempre; Operario si está asignado.
+        // Cambiar estado, mover y poner/quitar etiquetas: Propietario y Administrador siempre;
+        // Operario solo en las tareas que tiene asignadas. Lector nunca.
         public const string TrabajarEnTarea = nameof(TrabajarEnTarea);
     }
 }

@@ -1,5 +1,9 @@
 @page "/mis-tareas"
 @inject TareaServicio TareaServicio
+@*
+    Pantalla "Mis tareas": tareas asignadas al usuario que no están finalizadas, de todos sus tableros,
+    agrupadas por tablero. Tocar el tablero abre el tablero; tocar la tarea abre su detalle.
+*@
 
 <Encabezado Titulo="Mis tareas" />
 
@@ -44,7 +48,7 @@ else
     private List<TareaDto>? _tareas;
     private string? _error;
 
-    // El backend ya las devuelve ordenadas por tablero y por vencimiento (las sin fecha al final).
+    // Carga las tareas (el backend ya las devuelve ordenadas por tablero y vencimiento).
     protected override async Task OnInitializedAsync()
     {
         var resultado = await TareaServicio.ListarAsignadasAsync();

@@ -7,11 +7,16 @@ using System.Text.Json.Serialization;
 namespace Boardy.MAUI.Servicios
 {
     /// <summary>
-    /// Cliente HTTP de la API: agrega el token, traduce las respuestas de error (ProblemDetails)
-    /// a mensajes y cierra la sesión si el backend responde 401.
+    /// Cliente HTTP de la API: punto único por donde pasan todas las llamadas de la app.
+    ///   - Arma la URL con la dirección del servidor elegida en la pantalla "Servidor".
+    ///   - Agrega el JWT en el header Authorization: Bearer.
+    ///   - Serializa a JSON con los mismos ajustes que el backend (camelCase, enums como texto).
+    ///   - Traduce los errores (ProblemDetails) a un mensaje legible para mostrar.
+    ///   - Cierra la sesión y vuelve al login si el backend responde 401 o no responde.
     /// </summary>
     public class ApiCliente
     {
+        // Mismo formato JSON que el backend: nombres en camelCase y enums como texto.
         public static readonly JsonSerializerOptions OpcionesJson = new(JsonSerializerDefaults.Web)
         {
             Converters = { new JsonStringEnumConverter() }
@@ -26,6 +31,7 @@ namespace Boardy.MAUI.Servicios
             _sesion = sesion;
         }
 
+        // Atajos por verbo HTTP: todos terminan en EnviarAsync.
         public Task<ResultadoApi<T>> GetAsync<T>(string url) =>
             EnviarAsync<T>(new HttpRequestMessage(HttpMethod.Get, url));
 
@@ -44,17 +50,24 @@ namespace Boardy.MAUI.Servicios
         public async Task<ResultadoApi> DeleteAsync(string url) =>
             await EnviarAsync<object>(new HttpRequestMessage(HttpMethod.Delete, url));
 
+        // Envía un archivo como multipart/form-data (foto de perfil).
         public Task<ResultadoApi<T>> PutArchivoAsync<T>(string url, Stream contenido, string nombreArchivo, string campo)
         {
             var formulario = new MultipartFormDataContent { { new StreamContent(contenido), campo, nombreArchivo } };
             return EnviarAsync<T>(new HttpRequestMessage(HttpMethod.Put, url) { Content = formulario });
         }
 
+        // Arma una request con el cuerpo serializado a JSON.
         private static HttpRequestMessage ConCuerpo(HttpMethod metodo, string url, object? cuerpo) => new(metodo, url)
         {
             Content = cuerpo is null ? null : JsonContent.Create(cuerpo, cuerpo.GetType(), options: OpcionesJson)
         };
 
+        // Envía la request y devuelve el resultado:
+        //   - Sin conexión o timeout (10 s) → error; si había sesión, se cierra y se vuelve al login.
+        //   - 2xx → éxito con los datos deserializados (204 o sin tipo → sin datos).
+        //   - 401 con sesión → el token venció o fue invalidado: se cierra la sesión.
+        //   - Otro error → mensaje leído del cuerpo (LeerErrorAsync).
         private async Task<ResultadoApi<T>> EnviarAsync<T>(HttpRequestMessage solicitud)
         {
             // La URL base se resuelve en cada llamada: puede cambiarse desde la pantalla "Servidor".
@@ -106,6 +119,8 @@ namespace Boardy.MAUI.Servicios
             }
         }
 
+        // Extrae el mensaje de error de la respuesta: primero los errores de validación por campo,
+        // después el "detail" de ProblemDetails, y si no hay cuerpo, un mensaje según el código HTTP.
         private static async Task<string> LeerErrorAsync(HttpResponseMessage respuesta)
         {
             try
@@ -135,6 +150,7 @@ namespace Boardy.MAUI.Servicios
             };
         }
 
+        // Forma mínima de un ProblemDetails (errores por campo y detalle general).
         private class DetalleProblema
         {
             public string? Detail { get; set; }

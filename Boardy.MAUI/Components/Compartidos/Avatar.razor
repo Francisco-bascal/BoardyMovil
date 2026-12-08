@@ -1,3 +1,6 @@
+@*
+    Avatar circular: la foto de perfil si existe, o las iniciales del nombre sobre un círculo.
+*@
 @if (ConfiguracionApi.UrlArchivo(Foto) is { } url)
 {
     <img class="avatar" src="@url" alt="@Nombre" style="width:@(Tamano)px;height:@(Tamano)px" />

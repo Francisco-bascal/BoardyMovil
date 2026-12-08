@@ -3,7 +3,10 @@ using Boardy.Backend.Data;
 
 namespace Boardy.Backend.Services
 {
-    /// <summary>Vacía la cola de errores del logger y los guarda en la base de datos.</summary>
+    /// <summary>
+    /// Servicio en segundo plano (BackgroundService) que vacía la cola de errores del logger y los guarda
+    /// en la tabla RegistrosError. Corre mientras la API está levantada.
+    /// </summary>
     public class GuardadoRegistroErroresService : BackgroundService
     {
         private readonly ColaRegistroErrores _cola;
@@ -17,6 +20,7 @@ namespace Boardy.Backend.Services
             _logger = logger;
         }
 
+        // Espera registros en la cola y guarda cada uno apenas llega.
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             await foreach (var registro in _cola.Canal.Reader.ReadAllAsync(stoppingToken))

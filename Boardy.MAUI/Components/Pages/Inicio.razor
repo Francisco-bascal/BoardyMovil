@@ -2,8 +2,12 @@
 @layout LayoutPublico
 @inject SesionServicio Sesion
 @inject NavigationManager Navegacion
+@*
+    Ruta "/": no muestra nada, redirige a Mis tableros si hay sesión o al login si no.
+*@
 
 @code {
+    // Decide a dónde ir según haya sesión.
     protected override void OnInitialized() =>
         Navegacion.NavigateTo(Sesion.Activa ? "tableros" : "login", replace: true);
 }

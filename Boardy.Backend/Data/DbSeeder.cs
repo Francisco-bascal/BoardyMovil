@@ -6,8 +6,15 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Boardy.Backend.Data
 {
+    /// <summary>
+    /// Prepara la base al arrancar la API: aplica migraciones y carga los datos mínimos para que el
+    /// sistema funcione (rol global Administrador, roles de tablero, un administrador inicial y un
+    /// tablero de ejemplo). Cada paso es idempotente: se puede ejecutar en cada arranque sin duplicar nada.
+    /// </summary>
     public static class DbSeeder
     {
+        // Credenciales del administrador inicial. Solo se usan si la plataforma no tiene ningún administrador;
+        // en producción conviene cambiar la contraseña apenas se ingresa.
         private const string EmailAdministrador = "admin@boardy.local";
         private const string PasswordAdministrador = "Admin123$";
 
@@ -16,6 +23,7 @@ namespace Boardy.Backend.Data
             using var scope = services.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
+            // Crea la base si no existe y aplica las migraciones pendientes (no hace falta correr "dotnet ef database update").
             await context.Database.MigrateAsync();
 
             await SeedRolesIdentityAsync(scope.ServiceProvider);
@@ -30,6 +38,7 @@ namespace Boardy.Backend.Data
             }
         }
 
+        // Rol global de la plataforma (Identity). Solo existe "Administrador": el resto son usuarios comunes.
         private static async Task SeedRolesIdentityAsync(IServiceProvider services)
         {
             var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
@@ -43,6 +52,7 @@ namespace Boardy.Backend.Data
             }
         }
 
+        // Catálogo de roles de tablero. Los permisos se resuelven por estos nombres (ver políticas en Program.cs).
         private static async Task SeedRolesMiembroAsync(AppDbContext context)
         {
             var rolesDelSistema = new Dictionary<string, string>
@@ -78,11 +88,14 @@ namespace Boardy.Backend.Data
         {
             var userManager = services.GetRequiredService<UserManager<Usuario>>();
 
+            // Regla de administrador inicial: si ya hay algún administrador global no se toca nada; así,
+            // una vez que existe otro administrador, la cuenta sembrada se puede borrar y no reaparece.
             if ((await userManager.GetUsersInRoleAsync(RolesGlobales.Administrador)).Count > 0)
             {
                 return (null, false);
             }
 
+            // Si la cuenta sembrada existe (pero perdió el rol) se le devuelve el rol; si no existe, se crea.
             var administrador = await userManager.FindByEmailAsync(EmailAdministrador);
             var esNuevo = administrador is null;
 
@@ -112,6 +125,8 @@ namespace Boardy.Backend.Data
             return (administrador, esNuevo);
         }
 
+        // Tablero Kanban de ejemplo del administrador inicial: 3 estados base, una lista por estado,
+        // algunas tareas y 4 etiquetas. Se arma todo en memoria y se guarda en un único SaveChanges.
         private static async Task SeedTableroDemoAsync(AppDbContext context, Usuario administrador)
         {
             var estados = EstadoTareaService.CrearEstadosBase();

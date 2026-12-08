@@ -1,5 +1,8 @@
 namespace Boardy.Backend.Models
 {
+    /// <summary>
+    /// Rol de un miembro en su tablero (tabla intermedia TableroMiembro ↔ RolMiembro). Cada miembro tiene uno solo.
+    /// </summary>
     public class MiembrosPorRol
     {
         public int MiembroPorRolId { get; set; }

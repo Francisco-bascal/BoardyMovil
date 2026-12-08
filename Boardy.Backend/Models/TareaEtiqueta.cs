@@ -1,5 +1,8 @@
 namespace Boardy.Backend.Models
 {
+    /// <summary>
+    /// Etiqueta puesta en una tarea (tabla intermedia Tarea ↔ Etiqueta).
+    /// </summary>
     public class TareaEtiqueta
     {
         public int TareaEtiquetaId { get; set; }

@@ -3,6 +3,10 @@ using Microsoft.AspNetCore.Identity;
 
 namespace Boardy.Backend.Models
 {
+    /// <summary>
+    /// Comentario de un miembro en una tarea. Los atributos de las entidades definen el tamaño de las columnas
+    /// en la base (StringLength → nvarchar(n)); la validación de lo que envía el usuario está en los DTOs.
+    /// </summary>
     public class Comentario : AuditableEntity
     {
         public int ComentarioId { get; set; }

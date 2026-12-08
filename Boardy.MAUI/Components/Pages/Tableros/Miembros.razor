@@ -2,6 +2,11 @@
 @inject MiembroServicio MiembroServicio
 @inject TableroServicio TableroServicio
 @inject DialogoServicio Dialogo
+@*
+    Pantalla "Equipo del tablero": miembros y sus roles, invitar usuarios y las invitaciones pendientes.
+    Cambiar roles, quitar e invitar solo lo ven Propietario y Administrador; transferir la propiedad,
+    solo el Propietario (y solo a un Administrador). El propietario no se puede quitar ni cambiar de rol.
+*@
 
 <Encabezado Titulo="Equipo del tablero" Volver="@($"tableros/{TableroId}")" />
 
@@ -119,6 +124,7 @@ else
 
     private IEnumerable<InvitacionTableroDto> InvitacionesPendientes => _invitaciones.Where(i => i.Estado == EstadoInvitacion.Pendiente);
 
+    // Carga miembros, roles e invitaciones.
     protected override async Task OnInitializedAsync()
     {
         var tablero = await TableroServicio.ObtenerAsync(TableroId);
@@ -127,6 +133,7 @@ else
         await CargarAsync();
     }
 
+    // Recarga miembros e invitaciones después de un cambio.
     private async Task CargarAsync()
     {
         var miembros = await MiembroServicio.ListarAsync(TableroId);
@@ -139,18 +146,21 @@ else
         }
     }
 
+    // Busca usuarios por nombre o correo para invitar, a medida que se escribe.
     private async Task BuscarAsync()
     {
         var resultado = await MiembroServicio.BuscarUsuariosAsync(_busqueda);
         _resultados = resultado.Datos ?? new();
     }
 
+    // Invita al usuario elegido.
     private async Task InvitarAsync(UsuarioBusquedaDto usuario)
     {
         var resultado = await MiembroServicio.InvitarAsync(TableroId, new CrearInvitacionDto { Email = usuario.Email });
         await Informar(resultado, $"Invitación enviada a {usuario.NombreCompleto}.");
     }
 
+    // Cambia el rol de un miembro.
     private async Task CambiarRolAsync(TableroMiembroDto miembro, ChangeEventArgs e)
     {
         if (int.TryParse(e.Value?.ToString(), out var rolId))
@@ -159,6 +169,7 @@ else
         }
     }
 
+    // Quita a un miembro (pide confirmación).
     private async Task QuitarAsync(TableroMiembroDto miembro)
     {
         if (await Dialogo.ConfirmarAsync($"¿Quitar a {miembro.NombreCompleto} del tablero?", "Quitar"))
@@ -167,6 +178,7 @@ else
         }
     }
 
+    // Transfiere la propiedad a un Administrador (pide confirmación); el usuario actual pasa a Administrador.
     private async Task TransferirAsync(TableroMiembroDto miembro)
     {
         if (await Dialogo.ConfirmarAsync($"¿Transferir la propiedad a {miembro.NombreCompleto}? Vas a pasar a ser Administrador.", "Transferir"))
@@ -181,9 +193,11 @@ else
         }
     }
 
+    // Cancela una invitación pendiente.
     private async Task CancelarAsync(int invitacionId) =>
         await Informar(await MiembroServicio.CancelarAsync(invitacionId), "Invitación cancelada.");
 
+    // Muestra el resultado y recarga si salió bien.
     private async Task Informar(ResultadoApi resultado, string aviso)
     {
         _error = resultado.Error;

@@ -1,6 +1,12 @@
 @page "/tableros/{TableroId:int}"
 @inject TableroServicio TableroServicio
 @inject TareaServicio TareaServicio
+@*
+    Pantalla "Detalle del tablero": chips de listas (con cantidad de tareas) y las tareas de la lista elegida.
+    Acciones según el rol (PermisosTablero): Propietario y Administrador ven editar tablero, + Lista,
+    Editar lista, Etiquetas, Estados, Auditoría y el botón + para crear tareas.
+    En Kanban, "+ Lista" solo aparece si queda algún estado sin lista.
+*@
 
 <Encabezado Titulo="@(_tablero?.Nombre ?? "Tablero")" Volver="tableros">
     @if (_tablero is not null)
@@ -122,6 +128,7 @@ else
         .Where(t => t.ListaTareaId == _listaSeleccionadaId)
         .OrderBy(t => t.Orden);
 
+    // Carga tablero, listas, tareas y estados en paralelo y selecciona la primera lista.
     protected override async Task OnParametersSetAsync()
     {
         // Las consultas viajan en paralelo.

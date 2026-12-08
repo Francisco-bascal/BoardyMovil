@@ -2,6 +2,9 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Boardy.Backend.Models
 {
+    /// <summary>
+    /// Tarea (tarjeta) dentro de una lista: título, descripción, vencimiento, prioridad, estado y orden.
+    /// </summary>
     public class Tarea : AuditableEntity
     {
         public int TareaId { get; set; }
@@ -19,6 +22,7 @@ namespace Boardy.Backend.Models
         [DataType(DataType.Date)]
         public DateTime? FechaVencimiento { get; set; }
 
+        // Posición dentro de su lista (1, 2, 3...). Se renumera al crear, mover o borrar tareas.
         [Display(Name = "Orden")]
         public int Orden { get; set; }
 

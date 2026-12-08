@@ -1,4 +1,8 @@
-﻿@inject SesionServicio Sesion
+@inject SesionServicio Sesion
+@*
+    Enrutador de Blazor: elige la pantalla según la URL. Antes de mostrar nada, carga la sesión guardada
+    en el dispositivo. Las pantallas sin layout propio usan MainLayout (requiere sesión).
+*@
 
 @if (_sesionCargada)
 {
@@ -21,7 +25,7 @@ else
 @code {
     private bool _sesionCargada;
 
-    // La sesión guardada se lee una sola vez, antes de decidir qué pantalla mostrar.
+    // Lee la sesión guardada (SecureStorage) antes de mostrar la primera pantalla.
     protected override async Task OnInitializedAsync()
     {
         await Sesion.CargarAsync();

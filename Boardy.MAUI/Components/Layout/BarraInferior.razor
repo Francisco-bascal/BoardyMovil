@@ -1,5 +1,9 @@
 @inject SesionServicio Sesion
 @inject MiembroServicio MiembroServicio
+@*
+    Barra de navegación inferior: Tableros, Mis tareas, Invitaciones (con contador de pendientes),
+    Panel (solo administrador global) y Perfil.
+*@
 
 <nav class="barra-inferior">
     <NavLink href="tableros">
@@ -34,7 +38,7 @@
 @code {
     private int _pendientes;
 
-    // shortcut: el contador de invitaciones se actualiza al abrir la app, no en tiempo real; si hace falta, sumar sondeo o SignalR.
+    // Cuenta las invitaciones pendientes para el globo rojo de la pestaña.
     protected override async Task OnInitializedAsync()
     {
         var resultado = await MiembroServicio.ListarRecibidasAsync();

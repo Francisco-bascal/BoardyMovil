@@ -3,6 +3,10 @@ using Boardy.Backend.DTOs;
 
 namespace Boardy.Backend.Services
 {
+    /// <summary>
+    /// Comentarios de las tareas. Contrato que implementa ComentarioService;
+    /// los controladores dependen de esta interfaz (inyección de dependencias), no de la clase.
+    /// </summary>
     public interface IComentarioService
     {
         Task<IReadOnlyList<ComentarioDto>> ListarPorTareaAsync(int tareaId, CancellationToken cancellationToken = default);
@@ -11,9 +15,7 @@ namespace Boardy.Backend.Services
 
         Task<ResultadoOperacion<ComentarioDto>> CrearAsync(int tareaId, CrearComentarioDto dto, string usuarioId, CancellationToken cancellationToken = default);
 
-        /// <summary>
-        /// Elimina el comentario. Solo su autor puede eliminarlo, salvo que <paramref name="puedeModerar"/> sea verdadero.
-        /// </summary>
+        // Elimina el comentario. Solo su autor puede eliminarlo, salvo que puedeModerar sea verdadero.
         Task<ResultadoOperacion> EliminarAsync(int comentarioId, string usuarioId, bool puedeModerar, CancellationToken cancellationToken = default);
     }
 }

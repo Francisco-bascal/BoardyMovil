@@ -1,5 +1,8 @@
 namespace Boardy.Backend.Models
 {
+    /// <summary>
+    /// Membresía de un usuario en un tablero (tabla intermedia Usuario ↔ Tablero).
+    /// </summary>
     public class TableroMiembro
     {
         public int TableroMiembroId { get; set; }

@@ -4,6 +4,14 @@
 @inject MiembroServicio MiembroServicio
 @inject SesionServicio Sesion
 @inject DialogoServicio Dialogo
+@*
+    Pantalla "Detalle de tarea": datos, estado, lista, responsables, etiquetas y comentarios.
+    Permisos de la interfaz (espejo de las políticas del backend):
+      - Editar, asignar/quitar responsables: Propietario o Administrador.
+      - Cambiar estado, mover y poner/quitar etiquetas: Propietario/Administrador u Operario asignado.
+      - Comentar: Operario o superior. Borrar un comentario: el autor (si puede colaborar) o un administrador.
+    En Kanban el estado se cambia moviendo la tarea, por eso solo se ofrecen estados que tienen lista.
+*@
 
 <Encabezado Titulo="Detalle de tarea" Volver="@(_tarea is null ? "tableros" : $"tableros/{_tarea.TableroId}")">
     @if (PuedeAdministrar)
@@ -196,6 +204,7 @@ else
     private IEnumerable<EtiquetaDto> EtiquetasSinAsignar =>
         _etiquetasTablero.Where(e => _tarea!.Etiquetas.All(a => a.EtiquetaId != e.EtiquetaId));
 
+    // Carga la tarea y, en paralelo, el tablero (rol y esquema), listas, estados, etiquetas, miembros y comentarios.
     protected override async Task OnInitializedAsync()
     {
         var tarea = await TareaServicio.ObtenerAsync(TareaId);
@@ -224,6 +233,7 @@ else
         _tarea = tarea.Datos;
     }
 
+    // Cambia el estado elegido en el selector.
     private async Task CambiarEstadoAsync(ChangeEventArgs e)
     {
         if (int.TryParse(e.Value?.ToString(), out var estadoId))
@@ -232,6 +242,7 @@ else
         }
     }
 
+    // Mueve la tarea a la lista elegida.
     private async Task MoverAsync(ChangeEventArgs e)
     {
         if (int.TryParse(e.Value?.ToString(), out var listaId))
@@ -240,6 +251,7 @@ else
         }
     }
 
+    // Asigna el miembro elegido como responsable.
     private async Task AsignarMiembroAsync(ChangeEventArgs e)
     {
         if (int.TryParse(e.Value?.ToString(), out var miembroId))
@@ -248,9 +260,11 @@ else
         }
     }
 
+    // Quita un responsable.
     private async Task QuitarMiembroAsync(int tableroMiembroId) =>
         await RecargarSiExitoAsync(await TareaServicio.QuitarMiembroAsync(TareaId, tableroMiembroId));
 
+    // Pone la etiqueta elegida.
     private async Task AsignarEtiquetaAsync(ChangeEventArgs e)
     {
         if (int.TryParse(e.Value?.ToString(), out var etiquetaId))
@@ -259,9 +273,11 @@ else
         }
     }
 
+    // Quita una etiqueta.
     private async Task QuitarEtiquetaAsync(int etiquetaId) =>
         await RecargarSiExitoAsync(await TareaServicio.QuitarEtiquetaAsync(TareaId, etiquetaId));
 
+    // Publica el comentario y lo agrega a la lista sin recargar.
     private async Task ComentarAsync()
     {
         var resultado = await TareaServicio.ComentarAsync(TareaId, _nuevoComentario);
@@ -273,6 +289,7 @@ else
         }
     }
 
+    // Elimina un comentario (pide confirmación).
     private async Task EliminarComentarioAsync(int comentarioId)
     {
         if (!await Dialogo.ConfirmarAsync("¿Eliminar el comentario?", "Eliminar"))
@@ -288,6 +305,7 @@ else
         }
     }
 
+    // Las operaciones que devuelven la tarea actualizada la reemplazan en pantalla.
     private void Aplicar(ResultadoApi<TareaDto> resultado)
     {
         _error = resultado.Error;

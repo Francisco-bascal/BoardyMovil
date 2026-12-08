@@ -7,6 +7,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Boardy.Backend.Services
 {
+    /// <summary>
+    /// Lógica de negocio de las invitaciones a tableros.
+    ///
+    /// Reglas que aplica:
+    ///   - Solo se invita a un usuario existente y activo, que no sea ya miembro.
+    ///   - Una sola invitación pendiente por usuario y tablero (también la garantiza un índice único filtrado).
+    ///   - Solo se responde (aceptar/rechazar) o cancela una invitación que sigue Pendiente.
+    ///   - Solo el invitado puede aceptarla o rechazarla.
+    ///   - Quien acepta entra al tablero con el rol Lector; luego un administrador puede cambiárselo.
+    ///   - Toda acción queda registrada en la auditoría del tablero.
+    /// </summary>
     public class InvitacionService : IInvitacionService
     {
         private readonly AppDbContext _context;
@@ -18,6 +29,7 @@ namespace Boardy.Backend.Services
             _auditoria = auditoria;
         }
 
+        // Invitaciones pendientes del usuario (pantalla Invitaciones), de la más nueva a la más vieja.
         public async Task<IReadOnlyList<InvitacionTableroDto>> ListarRecibidasAsync(string usuarioId, CancellationToken cancellationToken = default)
         {
             return await Consultar()
@@ -27,6 +39,7 @@ namespace Boardy.Backend.Services
                 .ToListAsync(cancellationToken);
         }
 
+        // Invitaciones enviadas desde el tablero (todas, con su estado).
         public async Task<IReadOnlyList<InvitacionTableroDto>> ListarDelTableroAsync(int tableroId, CancellationToken cancellationToken = default)
         {
             return await Consultar()
@@ -36,6 +49,7 @@ namespace Boardy.Backend.Services
                 .ToListAsync(cancellationToken);
         }
 
+        // Tablero al que pertenece la invitación: el controlador lo usa para evaluar el permiso. null si no existe.
         public async Task<int?> ObtenerTableroIdAsync(int invitacionTableroId, CancellationToken cancellationToken = default)
         {
             return await _context.InvitacionTableros
@@ -45,6 +59,7 @@ namespace Boardy.Backend.Services
                 .FirstOrDefaultAsync(cancellationToken);
         }
 
+        // Invita a un usuario por correo.
         public async Task<ResultadoOperacion<InvitacionTableroDto>> CrearAsync(int tableroId, CrearInvitacionDto dto, string usuarioInvitadorId, CancellationToken cancellationToken = default)
         {
             if (!await _context.Tableros.AnyAsync(t => t.TableroId == tableroId, cancellationToken))
@@ -65,7 +80,7 @@ namespace Boardy.Backend.Services
                 return ResultadoOperacion<InvitacionTableroDto>.Fallo(nameof(dto.Email), "No existe un usuario activo con ese email.");
             }
 
-            // No invitación de miembros: el usuario no puede pertenecer ya al tablero.
+            // Regla de no miembro: no se invita a quien ya pertenece al tablero.
             if (await _context.TableroMiembros.AnyAsync(m => m.TableroId == tableroId && m.UsuarioId == usuarioInvitadoId, cancellationToken))
             {
                 return ResultadoOperacion<InvitacionTableroDto>.Fallo(nameof(dto.Email), "El usuario ya es miembro del tablero.");
@@ -100,8 +115,11 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion<InvitacionTableroDto>.Exitoso(resultado, "Invitación enviada correctamente.");
         }
 
+        // El invitado acepta: pasa a ser miembro Lector del tablero.
         public async Task<ResultadoOperacion> AceptarAsync(int invitacionTableroId, string usuarioId, CancellationToken cancellationToken = default)
         {
+            // Regla de destinatario: se busca la invitación filtrando también por el invitado, así nadie
+            // puede responder una invitación ajena (para otro usuario, "no existe").
             var invitacion = await _context.InvitacionTableros
                 .FirstOrDefaultAsync(i => i.InvitacionTableroId == invitacionTableroId && i.UsuarioInvitadoId == usuarioId, cancellationToken);
 
@@ -122,7 +140,7 @@ namespace Boardy.Backend.Services
                 return ResultadoOperacion.Fallo("No está configurado el rol Lector.");
             }
 
-            // No aceptación duplicada: el usuario no puede ser ya miembro.
+            // Regla de no duplicación: si mientras tanto lo agregaron como miembro, no se lo agrega otra vez.
             if (await _context.TableroMiembros.AnyAsync(m => m.TableroId == invitacion!.TableroId && m.UsuarioId == usuarioId, cancellationToken))
             {
                 return ResultadoOperacion.Fallo("Ya sos miembro de este tablero.");
@@ -130,7 +148,8 @@ namespace Boardy.Backend.Services
 
             var ahora = DateTime.UtcNow;
 
-            // El alta del miembro y el cambio de estado se persisten juntos en un único SaveChanges.
+            // El alta como miembro y el cambio de estado de la invitación se guardan juntos (un único SaveChanges):
+            // no puede quedar aceptada sin miembro, ni miembro con la invitación pendiente.
             invitacion!.Estado = EstadoInvitacion.Aceptada;
             _context.TableroMiembros.Add(new TableroMiembro
             {
@@ -149,6 +168,7 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion.Exitoso("Invitación aceptada correctamente.");
         }
 
+        // El invitado rechaza la invitación.
         public async Task<ResultadoOperacion> RechazarAsync(int invitacionTableroId, string usuarioId, CancellationToken cancellationToken = default)
         {
             var invitacion = await _context.InvitacionTableros
@@ -167,6 +187,7 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion.Exitoso("Invitación rechazada.");
         }
 
+        // Quien administra el tablero cancela una invitación pendiente.
         public async Task<ResultadoOperacion> CancelarAsync(int invitacionTableroId, CancellationToken cancellationToken = default)
         {
             var invitacion = await _context.InvitacionTableros
@@ -198,8 +219,10 @@ namespace Boardy.Backend.Services
                 : ResultadoOperacion.Fallo("La invitación ya no está pendiente.");
         }
 
+        // Consulta base de invitaciones, sin seguimiento de cambios (solo lectura).
         private IQueryable<InvitacionTablero> Consultar() => _context.InvitacionTableros.AsNoTracking();
 
+        // Proyección InvitacionTablero → DTO con los nombres resueltos.
         private static System.Linq.Expressions.Expression<Func<InvitacionTablero, InvitacionTableroDto>> Proyectar() =>
             i => new InvitacionTableroDto
             {

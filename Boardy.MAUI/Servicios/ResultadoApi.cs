@@ -1,6 +1,9 @@
 namespace Boardy.MAUI.Servicios
 {
-    /// <summary>Resultado de una llamada a la API: éxito con datos, o un mensaje de error listo para mostrar.</summary>
+    /// <summary>
+    /// Resultado de una llamada a la API, como lo ven las pantallas: éxito (con datos) o un mensaje de
+    /// error ya listo para mostrar. Es el equivalente en la app del ResultadoOperacion del backend.
+    /// </summary>
     public class ResultadoApi
     {
         public bool Exito { get; init; }

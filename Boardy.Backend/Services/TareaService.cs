@@ -8,6 +8,20 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Boardy.Backend.Services
 {
+    /// <summary>
+    /// Lógica de negocio de las tareas.
+    ///
+    /// Reglas que aplica:
+    ///   - El estado de una tarea tiene que ser del mismo tablero.
+    ///   - Kanban: el estado de la tarea lo define su lista. Mover la tarea a otra lista le cambia el
+    ///     estado, y cambiarle el estado la mueve a la lista de ese estado.
+    ///   - Una tarea solo se mueve a listas del mismo tablero.
+    ///   - Responsables: solo miembros del mismo tablero, sin repetir.
+    ///   - El orden dentro de cada lista se renumera (1, 2, 3...) al crear, mover o borrar, dentro de una
+    ///     transacción Serializable para que pedidos simultáneos no repitan posiciones.
+    ///   - "Mis tareas": las asignadas al usuario que no están en estado Finalizada.
+    ///   - Toda acción queda registrada en la auditoría del tablero.
+    /// </summary>
     public class TareaService : ITareaService
     {
         private readonly AppDbContext _context;
@@ -19,6 +33,7 @@ namespace Boardy.Backend.Services
             _auditoria = auditoria;
         }
 
+        // Todas las tareas del tablero, ordenadas por lista y por posición.
         public async Task<IReadOnlyList<TareaDto>> ListarPorTableroAsync(int tableroId, CancellationToken cancellationToken = default)
         {
             return await _context.Tareas
@@ -30,6 +45,8 @@ namespace Boardy.Backend.Services
                 .ToListAsync(cancellationToken);
         }
 
+        // "Mis tareas": tareas asignadas al usuario, sin finalizar, de todos sus tableros.
+        // Orden: por tablero y por vencimiento (las que no tienen fecha, al final).
         public async Task<IReadOnlyList<TareaDto>> ListarAsignadasAsync(string usuarioId, CancellationToken cancellationToken = default)
         {
             return await _context.Tareas
@@ -43,6 +60,7 @@ namespace Boardy.Backend.Services
                 .ToListAsync(cancellationToken);
         }
 
+        // Una tarea con sus etiquetas y responsables.
         public async Task<ResultadoOperacion<TareaDto>> ObtenerAsync(int tareaId, CancellationToken cancellationToken = default)
         {
             var tarea = await ConsultarDto(tareaId, cancellationToken);
@@ -52,6 +70,7 @@ namespace Boardy.Backend.Services
                 : ResultadoOperacion<TareaDto>.Exitoso(tarea);
         }
 
+        // Tablero al que pertenece la tarea: el controlador lo usa para evaluar el permiso. null si no existe.
         public async Task<int?> ObtenerTableroIdAsync(int tareaId, CancellationToken cancellationToken = default)
         {
             return await _context.Tareas
@@ -61,6 +80,7 @@ namespace Boardy.Backend.Services
                 .FirstOrDefaultAsync(cancellationToken);
         }
 
+        // Crea la tarea al final de la lista.
         public async Task<ResultadoOperacion<TareaDto>> CrearAsync(int listaTareaId, CrearTareaDto dto, CancellationToken cancellationToken = default)
         {
             var lista = await _context.ListaTareas
@@ -73,7 +93,7 @@ namespace Boardy.Backend.Services
                 return ResultadoOperacion<TareaDto>.NoExiste("La lista no existe.");
             }
 
-            // Si la lista tiene estado (Kanban) manda la lista, no el formulario.
+            // Regla de estado Kanban: si la lista tiene estado, la tarea toma el de la lista y se ignora el del formulario.
             var estadoTareaId = lista.EstadoTareaId ?? dto.EstadoTareaId;
 
             // Regla de estado existente: el estado de la tarea debe pertenecer al mismo tablero.
@@ -107,6 +127,7 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion<TareaDto>.Exitoso((await ConsultarDto(tarea.TareaId, cancellationToken))!, "Tarea creada correctamente.");
         }
 
+        // Edita título, descripción, vencimiento, prioridad y estado.
         public async Task<ResultadoOperacion<TareaDto>> ActualizarAsync(int tareaId, ActualizarTareaDto dto, CancellationToken cancellationToken = default)
         {
             var tarea = await _context.Tareas
@@ -138,6 +159,7 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion<TareaDto>.Exitoso((await ConsultarDto(tareaId, cancellationToken))!, "Tarea actualizada correctamente.");
         }
 
+        // Mueve la tarea a otra lista (o a otra posición) y renumera las listas de origen y destino.
         public async Task<ResultadoOperacion<TareaDto>> MoverAsync(int tareaId, MoverTareaDto dto, CancellationToken cancellationToken = default)
         {
             var tarea = await _context.Tareas
@@ -158,7 +180,7 @@ namespace Boardy.Backend.Services
                 return ResultadoOperacion<TareaDto>.NoExiste("La lista de destino no existe.");
             }
 
-            // No movimiento entre tableros: la lista de destino debe ser del mismo tablero.
+            // Regla de mismo tablero: una tarea no se mueve a una lista de otro tablero.
             if (listaDestino.TableroId != tarea.ListaTarea.TableroId)
             {
                 return ResultadoOperacion<TareaDto>.Fallo(nameof(dto.ListaTareaId), "La lista de destino pertenece a otro tablero.");
@@ -197,6 +219,7 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion<TareaDto>.Exitoso((await ConsultarDto(tareaId, cancellationToken))!, "Tarea movida correctamente.");
         }
 
+        // Cambia el estado de la tarea. En Kanban se resuelve moviéndola a la lista de ese estado.
         public async Task<ResultadoOperacion<TareaDto>> CambiarEstadoAsync(int tareaId, CambiarEstadoTareaDto dto, CancellationToken cancellationToken = default)
         {
             var tarea = await _context.Tareas
@@ -208,7 +231,8 @@ namespace Boardy.Backend.Services
                 return ResultadoOperacion<TareaDto>.NoExiste("La tarea no existe.");
             }
 
-            // En Kanban cambiar el estado es mover la tarea a una lista con ese estado.
+            // Regla de sincronización Kanban: cambiar el estado es mover la tarea a la lista de ese estado
+            // (si hay varias, a la primera). Si ninguna lista tiene ese estado, no se puede.
             if (tarea.ListaTarea.EstadoTareaId is not null)
             {
                 var listaDestinoId = await _context.ListaTareas
@@ -236,6 +260,7 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion<TareaDto>.Exitoso((await ConsultarDto(tareaId, cancellationToken))!, "Estado actualizado correctamente.");
         }
 
+        // Asigna un miembro del tablero como responsable de la tarea.
         public async Task<ResultadoOperacion<TareaDto>> AsignarMiembroAsync(int tareaId, int tableroMiembroId, CancellationToken cancellationToken = default)
         {
             var tableroId = await ObtenerTableroIdAsync(tareaId, cancellationToken);
@@ -251,7 +276,7 @@ namespace Boardy.Backend.Services
                 return ResultadoOperacion<TareaDto>.Fallo("El miembro no pertenece al tablero de la tarea.");
             }
 
-            // No asignación duplicada: el miembro no puede estar ya asignado.
+            // Regla de no duplicación: el miembro no puede estar ya asignado (también hay índice único).
             if (await _context.TareaMiembros.AnyAsync(m => m.TareaId == tareaId && m.TableroMiembroId == tableroMiembroId, cancellationToken))
             {
                 return ResultadoOperacion<TareaDto>.Fallo("El miembro ya está asignado a la tarea.");
@@ -270,6 +295,7 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion<TareaDto>.Exitoso((await ConsultarDto(tareaId, cancellationToken))!, "Miembro asignado correctamente.");
         }
 
+        // Quita un responsable de la tarea.
         public async Task<ResultadoOperacion<TareaDto>> QuitarMiembroAsync(int tareaId, int tableroMiembroId, CancellationToken cancellationToken = default)
         {
             var asignacion = await _context.TareaMiembros
@@ -288,6 +314,7 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion<TareaDto>.Exitoso((await ConsultarDto(tareaId, cancellationToken))!, "Miembro quitado correctamente.");
         }
 
+        // Elimina la tarea (y en cascada sus comentarios, responsables y etiquetas) y renumera su lista.
         public async Task<ResultadoOperacion> EliminarAsync(int tareaId, CancellationToken cancellationToken = default)
         {
             var tarea = await _context.Tareas.FirstOrDefaultAsync(t => t.TareaId == tareaId, cancellationToken);
@@ -316,6 +343,7 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion.Exitoso("Tarea eliminada correctamente.");
         }
 
+        // Deja las posiciones consecutivas (1, 2, 3...) según el orden de la lista recibida.
         private static void Renumerar(IReadOnlyList<Tarea> tareas)
         {
             for (var i = 0; i < tareas.Count; i++)
@@ -324,6 +352,7 @@ namespace Boardy.Backend.Services
             }
         }
 
+        // Lee una tarea ya proyectada al DTO (sin seguimiento de cambios).
         private Task<TareaDto?> ConsultarDto(int tareaId, CancellationToken cancellationToken)
         {
             return _context.Tareas
@@ -333,6 +362,7 @@ namespace Boardy.Backend.Services
                 .FirstOrDefaultAsync(cancellationToken);
         }
 
+        // Proyección Tarea → TareaDto que EF Core traduce a un único SELECT con los joins necesarios.
         private static Expression<Func<Tarea, TareaDto>> Proyectar() =>
             t => new TareaDto
             {

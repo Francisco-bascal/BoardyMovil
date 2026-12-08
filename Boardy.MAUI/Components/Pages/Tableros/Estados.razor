@@ -1,6 +1,11 @@
 @page "/tableros/{TableroId:int}/estados"
 @inject TableroServicio TableroServicio
 @inject DialogoServicio Dialogo
+@*
+    Pantalla "Estados de tarea" del tablero: alta, edición y baja de estados propios.
+    Los 3 estados base se muestran con la insignia "Base" y sin botones (no se editan ni eliminan).
+    Un estado en uso no se elimina: el backend responde con el motivo y se muestra.
+*@
 
 <Encabezado Titulo="Estados de tarea" Volver="@($"tableros/{TableroId}")" />
 
@@ -61,8 +66,10 @@ else
     private int? _editandoId;
     private string? _error;
 
+    // Carga los estados.
     protected override Task OnInitializedAsync() => CargarAsync();
 
+    // Recarga la lista de estados.
     private async Task CargarAsync()
     {
         var resultado = await TableroServicio.ListarEstadosAsync(TableroId);
@@ -70,18 +77,21 @@ else
         _estados = resultado.Datos ?? new();
     }
 
+    // Pasa un estado propio a modo edición.
     private void Editar(EstadoTareaDto estado)
     {
         _editandoId = estado.EstadoTareaId;
         _formulario = new ActualizarEstadoTareaDto { Nombre = estado.Nombre, Descripcion = estado.Descripcion };
     }
 
+    // Sale del modo edición sin guardar.
     private void CancelarEdicion()
     {
         _editandoId = null;
         _formulario = new();
     }
 
+    // Crea un estado nuevo o guarda la edición.
     private async Task GuardarAsync()
     {
         var resultado = _editandoId is null
@@ -96,6 +106,7 @@ else
         }
     }
 
+    // Elimina un estado propio (pide confirmación).
     private async Task EliminarAsync(EstadoTareaDto estado)
     {
         if (!await Dialogo.ConfirmarAsync($"¿Eliminar el estado \"{estado.Nombre}\"?", "Eliminar"))

@@ -1,5 +1,9 @@
 @page "/tableros"
 @inject TableroServicio TableroServicio
+@*
+    Pantalla "Mis tableros": tableros de los que el usuario es miembro, con buscador y esquema
+    (Kanban o Libre). El botón + crea un tablero.
+*@
 
 <Encabezado Titulo="Mis tableros" />
 
@@ -45,6 +49,7 @@ else
         t.Nombre.Contains(_busqueda, StringComparison.OrdinalIgnoreCase)
         || t.Descripcion.Contains(_busqueda, StringComparison.OrdinalIgnoreCase));
 
+    // Carga los tableros del usuario.
     protected override async Task OnInitializedAsync()
     {
         var resultado = await TableroServicio.ListarAsync();

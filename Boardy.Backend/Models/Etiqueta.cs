@@ -2,6 +2,9 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Boardy.Backend.Models
 {
+    /// <summary>
+    /// Etiqueta propia de un tablero (nombre + color) para clasificar tareas.
+    /// </summary>
     public class Etiqueta
     {
         public int EtiquetaId { get; set; }

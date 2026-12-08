@@ -7,6 +7,18 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Boardy.Backend.Services
 {
+    /// <summary>
+    /// Lógica de negocio de las listas (columnas) de un tablero.
+    ///
+    /// Reglas que aplica:
+    ///   - Kanban: cada lista necesita un estado del mismo tablero, y no puede haber dos listas con el
+    ///     mismo estado (mover una tarea a una lista define su estado). Respaldado por un índice único.
+    ///   - Libre: las listas nunca tienen estado.
+    ///   - Sincronización Kanban: si cambia el estado de una lista, cambia el de todas sus tareas.
+    ///   - No se elimina una lista que tiene tareas (primero hay que vaciarla).
+    ///   - El orden (1, 2, 3...) se calcula y renumera dentro de una transacción Serializable, para que
+    ///     dos pedidos simultáneos no generen posiciones repetidas.
+    /// </summary>
     public class ListaTareaService : IListaTareaService
     {
         private readonly AppDbContext _context;
@@ -18,6 +30,7 @@ namespace Boardy.Backend.Services
             _auditoria = auditoria;
         }
 
+        // Listas del tablero en su orden, con el nombre del estado (vacío en esquema libre).
         public async Task<IReadOnlyList<ListaTareaDto>> ListarAsync(int tableroId, CancellationToken cancellationToken = default)
         {
             return await _context.ListaTareas
@@ -37,6 +50,7 @@ namespace Boardy.Backend.Services
                 .ToListAsync(cancellationToken);
         }
 
+        // Tablero al que pertenece la lista: el controlador lo usa para evaluar el permiso. null si no existe.
         public async Task<int?> ObtenerTableroIdAsync(int listaTareaId, CancellationToken cancellationToken = default)
         {
             return await _context.ListaTareas
@@ -46,6 +60,7 @@ namespace Boardy.Backend.Services
                 .FirstOrDefaultAsync(cancellationToken);
         }
 
+        // Crea la lista al final del tablero.
         public async Task<ResultadoOperacion<ListaTareaDto>> CrearAsync(int tableroId, CrearListaTareaDto dto, CancellationToken cancellationToken = default)
         {
             var tablero = await _context.Tableros
@@ -87,6 +102,7 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion<ListaTareaDto>.Exitoso(Mapear(lista), "Lista creada correctamente.");
         }
 
+        // Edita nombre, descripción y (en Kanban) el estado de la lista.
         public async Task<ResultadoOperacion<ListaTareaDto>> ActualizarAsync(int listaTareaId, ActualizarListaTareaDto dto, CancellationToken cancellationToken = default)
         {
             var lista = await _context.ListaTareas
@@ -120,6 +136,7 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion<ListaTareaDto>.Exitoso(Mapear(lista), "Lista actualizada correctamente.");
         }
 
+        // Mueve la lista a otra posición y renumera todas las del tablero.
         public async Task<ResultadoOperacion> ReordenarAsync(int listaTareaId, ReordenarDto dto, CancellationToken cancellationToken = default)
         {
             var lista = await _context.ListaTareas.FirstOrDefaultAsync(l => l.ListaTareaId == listaTareaId, cancellationToken);
@@ -151,6 +168,7 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion.Exitoso("Lista reordenada correctamente.");
         }
 
+        // Elimina la lista si está vacía.
         public async Task<ResultadoOperacion> EliminarAsync(int listaTareaId, CancellationToken cancellationToken = default)
         {
             var lista = await _context.ListaTareas.FirstOrDefaultAsync(l => l.ListaTareaId == listaTareaId, cancellationToken);
@@ -160,7 +178,7 @@ namespace Boardy.Backend.Services
                 return ResultadoOperacion.NoExiste("La lista no existe.");
             }
 
-            // No eliminación de listas con tareas: primero hay que vaciarla.
+            // Regla de lista vacía: no se elimina una lista con tareas, para no borrarlas por accidente en cascada.
             if (await _context.Tareas.AnyAsync(t => t.ListaTareaId == listaTareaId, cancellationToken))
             {
                 return ResultadoOperacion.Fallo("No se puede eliminar una lista que contiene tareas.");
@@ -173,7 +191,10 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion.Exitoso("Lista eliminada correctamente.");
         }
 
-        // En Kanban el estado es obligatorio y único por tablero; en esquema libre las listas nunca tienen estado.
+        // Valida el estado según el esquema del tablero:
+        //   - Libre: devuelve null (la lista no lleva estado), venga lo que venga.
+        //   - Kanban: el estado es obligatorio, del mismo tablero y no usado por otra lista.
+        // Devuelve el estado a guardar o el mensaje de error.
         private async Task<(int? EstadoTareaId, string? Error)> ResolverEstadoAsync(bool? esKanban, int tableroId, int? listaTareaId, int? estadoTareaId, CancellationToken cancellationToken)
         {
             if (esKanban != true)
@@ -196,6 +217,7 @@ namespace Boardy.Backend.Services
             return (estadoTareaId, null);
         }
 
+        // Entidad → DTO de respuesta.
         private static ListaTareaDto Mapear(ListaTarea lista) => new()
         {
             ListaTareaId = lista.ListaTareaId,

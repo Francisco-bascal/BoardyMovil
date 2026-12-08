@@ -5,7 +5,14 @@ using Microsoft.AspNetCore.Identity;
 namespace Boardy.Backend.Services
 {
     /// <summary>
-    /// Guarda y quita la foto de perfil en wwwroot/uploads.
+    /// Guarda y quita la foto de perfil en wwwroot/uploads (se sirve como archivo estático).
+    ///
+    /// Reglas que aplica:
+    ///   - Tamaño: no vacía y como máximo 2 MB.
+    ///   - Formato: JPG, PNG o WebP, verificado por el CONTENIDO del archivo (sus primeros bytes), no por
+    ///     la extensión ni el Content-Type, que los controla el cliente y se pueden falsificar.
+    ///   - Nombre aleatorio (GUID): no se puede adivinar ni pisar el archivo de otro usuario.
+    ///   - Al cambiar o quitar la foto se borra el archivo anterior; si falla la base, se borra el nuevo.
     /// </summary>
     public class FotoPerfilService : IFotoPerfilService
     {
@@ -98,13 +105,14 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion.Exitoso(mensaje);
         }
 
-        // Borra el archivo de una ruta pública (/uploads/x.png); solo el nombre, para no salir de la carpeta.
+        // Borra el archivo de una ruta pública (/uploads/x.png). Usa solo el nombre del archivo para no salir de la carpeta.
         public void BorrarArchivo(string ruta)
         {
             File.Delete(Path.Combine(_entorno.WebRootPath, Carpeta, Path.GetFileName(ruta)));
         }
 
-        // Se valida el contenido real: la extensión y el Content-Type los controla el cliente.
+        // Reconoce el formato por la "firma" (primeros bytes): JPG = FF D8 FF, PNG = 89 50 4E 47...,
+        // WebP = "RIFF" + "WEBP". Devuelve la extensión o null si no es un formato aceptado.
         private static string? ObtenerExtension(byte[] firma)
         {
             if (firma.AsSpan(0, 3).SequenceEqual(new byte[] { 0xFF, 0xD8, 0xFF }))

@@ -1,6 +1,9 @@
 @page "/admin/usuarios"
 @inject UsuarioServicio UsuarioServicio
 @inject SesionServicio Sesion
+@*
+    Pantalla "Gestión de usuarios" (administrador global): listado con buscador y acceso a alta y edición.
+*@
 
 <Encabezado Titulo="Gestión de usuarios" Volver="admin" />
 
@@ -54,6 +57,7 @@ else
         u.NombreCompleto.Contains(_busqueda, StringComparison.OrdinalIgnoreCase)
         || u.Email.Contains(_busqueda, StringComparison.OrdinalIgnoreCase));
 
+    // Carga todos los usuarios.
     protected override async Task OnInitializedAsync()
     {
         var resultado = await UsuarioServicio.ListarAsync();

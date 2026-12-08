@@ -3,6 +3,9 @@ using Microsoft.AspNetCore.Identity;
 
 namespace Boardy.Backend.Models
 {
+    /// <summary>
+    /// Tablero de trabajo: agrupa listas, tareas, miembros, etiquetas y estados. Tiene un único propietario.
+    /// </summary>
     public class Tablero : AuditableEntity
     {
         public int TableroId { get; set; }
@@ -16,7 +19,7 @@ namespace Boardy.Backend.Models
         [StringLength(1000, ErrorMessage = "El {0} no puede superar los {1} caracteres.")]
         public string Descripcion { get; set; } = string.Empty;
 
-        /// <summary>true: Kanban (cada lista tiene un estado). false o null: esquema libre.</summary>
+        // true: Kanban (cada lista tiene un estado). false o null: esquema libre.
         public bool? EsKanban { get; set; }
 
         public string PropietarioId { get; set; } = null!;

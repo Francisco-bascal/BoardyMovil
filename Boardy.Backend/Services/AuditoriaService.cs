@@ -8,7 +8,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Boardy.Backend.Services
 {
     /// <summary>
-    /// Registra y consulta las acciones realizadas en cada tablero.
+    /// Auditoría de cada tablero: registra quién hizo qué y cuándo, y la consulta paginada.
+    /// La usan todos los servicios de tableros; la ven Propietario y Administrador.
     /// </summary>
     public class AuditoriaService : IAuditoriaService
     {
@@ -21,7 +22,9 @@ namespace Boardy.Backend.Services
             _httpContextAccessor = httpContextAccessor;
         }
 
-        // Agrega la acción sin guardar: se persiste con el SaveChanges de la operación.
+        // Agrega la acción al contexto SIN guardar: se guarda con el SaveChanges de la operación auditada,
+        // así la acción y su registro quedan en la misma transacción (o se guardan los dos, o ninguno).
+        // Sin usuario autenticado (por ejemplo, el seeder) no se registra nada.
         public void Registrar(int tableroId, string accion)
         {
             var usuarioId = _httpContextAccessor.HttpContext?.User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -40,6 +43,7 @@ namespace Boardy.Backend.Services
             });
         }
 
+        // Acciones del tablero, de la más reciente a la más vieja, de a 50; opcionalmente de un solo usuario.
         public async Task<Pagina<RegistroAuditoriaDto>> ListarAsync(int tableroId, string? usuarioId, int pagina, CancellationToken cancellationToken = default)
         {
             var numero = Math.Max(1, pagina);

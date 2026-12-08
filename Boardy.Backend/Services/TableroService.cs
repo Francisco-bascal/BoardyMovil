@@ -7,6 +7,19 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Boardy.Backend.Services
 {
+    /// <summary>
+    /// Lógica de negocio de los tableros. Los permisos (quién puede llamar a cada método) ya los validó
+    /// el controlador con las políticas; acá se validan las reglas de negocio.
+    ///
+    /// Reglas que aplica:
+    ///   - Propietario inicial: quien crea el tablero queda como miembro con rol Propietario.
+    ///   - Estados base: todo tablero nace con Pendiente, En progreso y Finalizada.
+    ///   - Esquema Kanban: arranca con una lista por estado base; el esquema no cambia después.
+    ///   - Eliminación: borra listas, tareas, estados, miembros, etiquetas, invitaciones y auditoría.
+    ///   - Transferencia: solo el propietario, solo a un miembro con rol Administrador; el anterior
+    ///     propietario pasa a Administrador (el tablero nunca queda sin dueño).
+    ///   - Toda acción queda registrada en la auditoría del tablero.
+    /// </summary>
     public class TableroService : ITableroService
     {
         private readonly AppDbContext _context;
@@ -18,6 +31,7 @@ namespace Boardy.Backend.Services
             _auditoria = auditoria;
         }
 
+        // Tableros de los que el usuario es miembro (con cualquier rol), por nombre. Pantalla "Mis tableros".
         public async Task<IReadOnlyList<TableroDto>> ListarDelUsuarioAsync(string usuarioId, CancellationToken cancellationToken = default)
         {
             return await _context.Tableros
@@ -35,6 +49,7 @@ namespace Boardy.Backend.Services
                 .ToListAsync(cancellationToken);
         }
 
+        // Detalle del tablero con el rol del usuario que lo consulta (la app lo usa para mostrar u ocultar acciones).
         public async Task<ResultadoOperacion<TableroDetalleDto>> ObtenerDetalleAsync(int tableroId, string usuarioId, CancellationToken cancellationToken = default)
         {
             var tablero = await _context.Tableros
@@ -61,6 +76,8 @@ namespace Boardy.Backend.Services
                 : ResultadoOperacion<TableroDetalleDto>.Exitoso(tablero);
         }
 
+        // Crea el tablero completo en una transacción: tablero + estados base + listas (si es Kanban)
+        // + el creador como Propietario + el registro de auditoría.
         public async Task<ResultadoOperacion<TableroDto>> CrearAsync(CrearTableroDto dto, string usuarioId, CancellationToken cancellationToken = default)
         {
             var rolPropietarioId = await _context.RolMiembros
@@ -107,12 +124,12 @@ namespace Boardy.Backend.Services
                 }
             });
 
-            // Tablero y su registro de auditoría se confirman juntos: el id recién existe tras el primer guardado.
+            // Hacen falta dos SaveChanges (la auditoría necesita el TableroId, que la base asigna al guardar),
+            // así que se envuelven en una transacción: si el segundo falla, no queda un tablero sin auditar.
             await using var transaccion = await _context.Database.BeginTransactionAsync(cancellationToken);
             _context.Tableros.Add(tablero);
             await _context.SaveChangesAsync(cancellationToken);
 
-            // El id del tablero recién existe tras el primer guardado.
             _auditoria.Registrar(tablero.TableroId, $"Creó el tablero \"{tablero.Nombre}\".");
             await _context.SaveChangesAsync(cancellationToken);
             await transaccion.CommitAsync(cancellationToken);
@@ -120,6 +137,7 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion<TableroDto>.Exitoso(Mapear(tablero), "Tablero creado correctamente.");
         }
 
+        // Edita nombre y descripción. El esquema (Kanban/libre) no se modifica.
         public async Task<ResultadoOperacion<TableroDto>> ActualizarAsync(int tableroId, ActualizarTableroDto dto, CancellationToken cancellationToken = default)
         {
             var tablero = await _context.Tableros.FirstOrDefaultAsync(t => t.TableroId == tableroId, cancellationToken);
@@ -137,6 +155,7 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion<TableroDto>.Exitoso(Mapear(tablero), "Tablero actualizado correctamente.");
         }
 
+        // Elimina el tablero y todo su contenido, dentro de una transacción (todo o nada).
         public async Task<ResultadoOperacion> EliminarAsync(int tableroId, CancellationToken cancellationToken = default)
         {
             var tablero = await _context.Tableros.FirstOrDefaultAsync(t => t.TableroId == tableroId, cancellationToken);
@@ -146,8 +165,10 @@ namespace Boardy.Backend.Services
                 return ResultadoOperacion.NoExiste("El tablero no existe.");
             }
 
-            // Las listas (y en cascada sus tareas) se borran antes que los estados que esas tareas usan;
-            // miembros, etiquetas e invitaciones caen en cascada con el tablero.
+            // Orden obligatorio por las FK: primero las listas (y en cascada sus tareas, comentarios, asignaciones
+            // y etiquetas puestas), después los estados que esas tareas usaban (Estado → Tablero es NoAction) y
+            // por último el tablero; miembros, etiquetas, invitaciones y auditoría caen en cascada con él.
+            // ExecuteDeleteAsync borra directo en la base, sin cargar los registros en memoria.
             await using var transaccion = await _context.Database.BeginTransactionAsync(cancellationToken);
             await _context.ListaTareas.Where(l => l.TableroId == tableroId).ExecuteDeleteAsync(cancellationToken);
             await _context.EstadoTareas.Where(e => e.TableroId == tableroId).ExecuteDeleteAsync(cancellationToken);
@@ -158,6 +179,7 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion.Exitoso("Tablero eliminado correctamente.");
         }
 
+        // Cede la propiedad del tablero a otro miembro. Ver reglas en el resumen de la clase.
         public async Task<ResultadoOperacion> TransferirPropiedadAsync(int tableroId, int tableroMiembroDestinoId, string usuarioActualId, CancellationToken cancellationToken = default)
         {
             var tablero = await _context.Tableros.FirstOrDefaultAsync(t => t.TableroId == tableroId, cancellationToken);
@@ -183,7 +205,7 @@ namespace Boardy.Backend.Services
                 return ResultadoOperacion.NoExiste("El miembro no pertenece al tablero.");
             }
 
-            // No transferencia a sí mismo: el destino no puede ser ya el propietario.
+            // Regla de destino distinto: no se transfiere a quien ya es el propietario.
             if (destino.UsuarioId == tablero.PropietarioId)
             {
                 return ResultadoOperacion.Fallo("Ese usuario ya es el propietario del tablero.");
@@ -227,6 +249,7 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion.Exitoso("La propiedad del tablero fue transferida. Ahora tenés el rol Administrador.");
         }
 
+        // Entidad → DTO de respuesta.
         private static TableroDto Mapear(Tablero tablero) => new()
         {
             TableroId = tablero.TableroId,

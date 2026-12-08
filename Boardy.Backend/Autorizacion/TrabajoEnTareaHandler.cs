@@ -6,7 +6,13 @@ using Microsoft.EntityFrameworkCore;
 namespace Boardy.Backend.Autorizacion
 {
     /// <summary>
-    /// Evalúa TrabajoEnTareaRequirement. El recurso de autorización es el TareaId (int).
+    /// Evalúa la política PoliticasTarea.TrabajarEnTarea. El recurso que recibe es el TareaId.
+    /// Se usa para cambiar el estado de una tarea, moverla y ponerle o quitarle etiquetas.
+    ///
+    /// Regla:
+    ///   - Propietario o Administrador del tablero de la tarea → siempre puede.
+    ///   - Operario → solo si está asignado como responsable de esa tarea.
+    ///   - Lector o no miembro → nunca (la request termina en 403).
     /// </summary>
     public class TrabajoEnTareaHandler : AuthorizationHandler<TrabajoEnTareaRequirement, int>
     {
@@ -17,21 +23,20 @@ namespace Boardy.Backend.Autorizacion
             _contexto = contexto;
         }
 
-        // Autoriza a Propietario y Administrador, o al Operario asignado a la tarea.
         protected override async Task HandleRequirementAsync(
             AuthorizationHandlerContext contextoAutorizacion,
             TrabajoEnTareaRequirement requisito,
             int tareaId)
         {
-            //Obtención del usuario
+            // Usuario de la request, tomado del JWT.
             var usuarioId = contextoAutorizacion.User.FindFirstValue(ClaimTypes.NameIdentifier);
-
             if (usuarioId is null)
             {
                 return;
             }
 
-            //Obtención del tablero
+            // Tablero al que pertenece la tarea (la tarea está en una lista, y la lista en un tablero).
+            // Si la tarea no existe, no se autoriza.
             var tableroId = await _contexto.Tareas
                 .Where(t => t.TareaId == tareaId)
                 .Select(t => (int?)t.ListaTarea.TableroId)
@@ -42,20 +47,20 @@ namespace Boardy.Backend.Autorizacion
                 return;
             }
 
-            //Se obtienen los roles de ese usuario en ese tablero
+            // Rol del usuario en ese tablero (lista vacía si no es miembro).
             var roles = await _contexto.MiembrosPorRol
                 .Where(m => m.TableroMiembro.TableroId == tableroId && m.TableroMiembro.UsuarioId == usuarioId)
                 .Select(m => m.RolMiembro.Nombre)
                 .ToListAsync();
 
-            //Si es propietario o admin puede siempre
+            // Propietario y Administrador trabajan sobre cualquier tarea del tablero.
             if (roles.Contains(RolesTablero.Propietario) || roles.Contains(RolesTablero.Administrador))
             {
                 contextoAutorizacion.Succeed(requisito);
                 return;
             }
 
-            //Si es operario solo puede si está asignado a la tarea
+            // El Operario solo sobre las tareas en las que figura como responsable (tabla TareaMiembros).
             if (roles.Contains(RolesTablero.Operario)
                 && await _contexto.TareaMiembros.AnyAsync(m => m.TareaId == tareaId && m.TableroMiembro.UsuarioId == usuarioId))
             {

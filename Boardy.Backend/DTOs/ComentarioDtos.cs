@@ -2,6 +2,10 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Boardy.Backend.DTOs
 {
+    /// <summary>
+    /// DTOs de comentarios de una tarea.
+    /// </summary>
+    // Respuesta: un comentario con el nombre de su autor.
     public class ComentarioDto
     {
         public int ComentarioId { get; set; }
@@ -15,8 +19,10 @@ namespace Boardy.Backend.DTOs
         public string UsuarioNombre { get; set; } = string.Empty;
     }
 
+    // Entrada para comentar una tarea (el autor es el usuario del token).
     public class CrearComentarioDto
     {
+        // Validación: obligatorio, máximo 2000 caracteres.
         [Required(ErrorMessage = "El contenido es obligatorio")]
         [StringLength(2000, ErrorMessage = "El contenido no puede superar los {1} caracteres.")]
         [Display(Name = "Contenido")]

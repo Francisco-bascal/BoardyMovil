@@ -3,6 +3,12 @@
 @inject AutenticacionServicio Autenticacion
 @inject SesionServicio Sesion
 @inject DialogoServicio Dialogo
+@*
+    Pantalla "Mi perfil": foto, datos personales, cambio de contraseña (la nueva, dos veces),
+    cerrar sesión, eliminar cuenta y servidor configurado.
+    Validación: el EditForm con DataAnnotationsValidator aplica las reglas del DTO antes de enviar
+    (mensajes debajo de cada campo); el backend las vuelve a validar y sus errores se muestran arriba.
+*@
 
 <Encabezado Titulo="Mi perfil" />
 
@@ -83,6 +89,7 @@
 
     private string NombreCompleto => $"{Sesion.Usuario?.Nombre} {Sesion.Usuario?.Apellido}";
 
+    // Carga los datos actuales del usuario.
     protected override async Task OnInitializedAsync()
     {
         var perfil = await UsuarioServicio.ObtenerPerfilAsync();
@@ -93,9 +100,12 @@
         }
     }
 
+    // Guarda nombre, apellido y correo.
     private async Task GuardarDatosAsync() =>
         Informar(await UsuarioServicio.ActualizarPerfilAsync(_datos), "Datos actualizados.");
 
+    // Cambia la contraseña. Como el backend invalida el token al cambiarla, se vuelve a iniciar
+    // sesión automáticamente con la contraseña nueva.
     private async Task CambiarContrasenaAsync()
     {
         var resultado = await UsuarioServicio.CambiarContrasenaAsync(_contrasena);
@@ -109,6 +119,7 @@
         Informar(resultado, "Contraseña actualizada.");
     }
 
+    // Sube la foto elegida (el backend valida formato y tamaño).
     private async Task SubirFotoAsync(InputFileChangeEventArgs e)
     {
         // El backend también valida tamaño y formato; acá se corta antes de subir un archivo enorme.
@@ -128,6 +139,7 @@
         Informar(await UsuarioServicio.SubirFotoAsync(copia, e.File.Name), "Foto actualizada.");
     }
 
+    // Elimina la cuenta tras confirmar; el backend lo impide si es propietario de algún tablero.
     private async Task EliminarCuentaAsync()
     {
         if (!await Dialogo.ConfirmarAsync("¿Eliminar tu cuenta? Perdés el acceso a todos tus tableros. No se puede deshacer.", "Eliminar"))
@@ -140,6 +152,7 @@
         _error = resultado.Error;
     }
 
+    // Muestra el resultado de una acción como aviso o error.
     private void Informar(ResultadoApi resultado, string aviso)
     {
         _error = resultado.Error;

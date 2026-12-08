@@ -1,7 +1,9 @@
 namespace Boardy.Backend.Comun
 {
     /// <summary>
-    /// Estados de los que dependen Kanban, el semáforo de vencimiento y el panel de usuario.
+    /// Nombres de los 3 estados base con los que nace todo tablero. Son fijos (no se editan ni se borran)
+    /// porque el sistema depende de ellos: las listas iniciales de Kanban y "Mis tareas", que excluye
+    /// las tareas en "Finalizada".
     /// </summary>
     public static class EstadosTareaSistema
     {

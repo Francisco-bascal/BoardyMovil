@@ -1,4 +1,9 @@
-@* Alta de usuario: lo usan el registro propio y el alta por un administrador. *@
+@*
+    Formulario de alta de usuario: lo usan el registro propio y el alta por un administrador.
+    Campos: nombre, apellido, correo, contraseña y su repetición (deben coincidir).
+    Validación: el EditForm con DataAnnotationsValidator aplica las reglas del DTO antes de enviar
+    (mensajes debajo de cada campo); el backend las vuelve a validar y sus errores se muestran arriba.
+*@
 <EditForm Model="Modelo" OnValidSubmit="AlEnviar">
     <DataAnnotationsValidator />
     <MensajeError Texto="@Error" />

@@ -7,7 +7,14 @@ using Microsoft.EntityFrameworkCore;
 namespace Boardy.Backend.Services
 {
     /// <summary>
-    /// Estados de tarea propios de cada tablero. Los 3 estados base nacen con el tablero y son fijos.
+    /// Lógica de negocio de los estados de tarea, propios de cada tablero.
+    ///
+    /// Reglas que aplica:
+    ///   - Estados base (Pendiente, En progreso, Finalizada): nacen con el tablero y no se editan ni
+    ///     eliminan, porque Kanban y "Mis tareas" dependen de sus nombres.
+    ///   - Nombre único dentro del tablero (también lo garantiza un índice único en la base).
+    ///   - No se elimina un estado que usa alguna lista o tarea.
+    ///   - Altas, ediciones y bajas quedan en la auditoría del tablero.
     /// </summary>
     public class EstadoTareaService : IEstadoTareaService
     {
@@ -27,6 +34,7 @@ namespace Boardy.Backend.Services
             _auditoria = auditoria;
         }
 
+        // Estados del tablero: primero los base y después los propios, con cuántas tareas usan cada uno.
         public async Task<IReadOnlyList<EstadoTareaDto>> ListarAsync(int tableroId, CancellationToken cancellationToken = default)
         {
             return await _context.EstadoTareas
@@ -45,6 +53,7 @@ namespace Boardy.Backend.Services
                 .ToListAsync(cancellationToken);
         }
 
+        // Tablero al que pertenece el estado: el controlador lo usa para evaluar el permiso. null si no existe.
         public async Task<int?> ObtenerTableroIdAsync(int estadoTareaId, CancellationToken cancellationToken = default)
         {
             return await _context.EstadoTareas
@@ -53,11 +62,12 @@ namespace Boardy.Backend.Services
                 .FirstOrDefaultAsync(cancellationToken);
         }
 
-        /// <summary>Los 3 estados base (Pendiente, En progreso, Finalizada) para un tablero nuevo, sin guardar.</summary>
+        // Los 3 estados base de un tablero nuevo, sin guardar (los usa TableroService al crear y el seeder).
         public static List<EstadoTarea> CrearEstadosBase() => EstadosTareaSistema.Todos
             .Select(nombre => new EstadoTarea { Nombre = nombre, Descripcion = DescripcionesBase[nombre], EsBase = true })
             .ToList();
 
+        // Crea un estado propio del tablero.
         public async Task<ResultadoOperacion<EstadoTareaDto>> CrearAsync(int tableroId, CrearEstadoTareaDto dto, CancellationToken cancellationToken = default)
         {
             var nombre = dto.Nombre.Trim();
@@ -76,6 +86,7 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion<EstadoTareaDto>.Exitoso(Mapear(estado, 0), "Estado creado correctamente.");
         }
 
+        // Edita nombre y descripción de un estado propio.
         public async Task<ResultadoOperacion<EstadoTareaDto>> ActualizarAsync(int estadoTareaId, ActualizarEstadoTareaDto dto, CancellationToken cancellationToken = default)
         {
             var estado = await _context.EstadoTareas.FirstOrDefaultAsync(e => e.EstadoTareaId == estadoTareaId, cancellationToken);
@@ -106,6 +117,7 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion<EstadoTareaDto>.Exitoso(Mapear(estado, cantidadTareas), "Estado actualizado correctamente.");
         }
 
+        // Elimina un estado propio que nadie usa.
         public async Task<ResultadoOperacion> EliminarAsync(int estadoTareaId, CancellationToken cancellationToken = default)
         {
             var estado = await _context.EstadoTareas.FirstOrDefaultAsync(e => e.EstadoTareaId == estadoTareaId, cancellationToken);
@@ -115,6 +127,7 @@ namespace Boardy.Backend.Services
                 return ResultadoOperacion.NoExiste("El estado no existe.");
             }
 
+            // Regla de estados base: no se eliminan.
             if (estado.EsBase)
             {
                 return ResultadoOperacion.Fallo("Los estados base del tablero no se pueden eliminar.");
@@ -134,9 +147,11 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion.Exitoso("Estado eliminado correctamente.");
         }
 
+        // Regla de nombre único: ¿otro estado del tablero ya usa ese nombre? (al editar se excluye el propio).
         private Task<bool> NombreEnUsoAsync(int tableroId, string nombre, int? estadoTareaIdExcluido, CancellationToken cancellationToken) =>
             _context.EstadoTareas.AnyAsync(e => e.TableroId == tableroId && e.Nombre == nombre && e.EstadoTareaId != estadoTareaIdExcluido, cancellationToken);
 
+        // Entidad → DTO de respuesta.
         private static EstadoTareaDto Mapear(EstadoTarea estado, int cantidadTareas) => new()
         {
             EstadoTareaId = estado.EstadoTareaId,

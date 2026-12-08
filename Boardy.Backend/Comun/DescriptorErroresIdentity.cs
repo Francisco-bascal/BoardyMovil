@@ -3,7 +3,9 @@ using Microsoft.AspNetCore.Identity;
 namespace Boardy.Backend.Comun
 {
     /// <summary>
-    /// Mensajes de error de ASP.NET Core Identity en español.
+    /// Mensajes de error de ASP.NET Core Identity en español. Identity valida contraseñas (largo y tipos
+    /// de caracteres), correos y nombres de usuario repetidos, etc.; cada método devuelve el texto de un
+    /// error. Se registra en Program.cs con AddErrorDescriber, y el usuario ve estos mensajes tal cual.
     /// </summary>
     public class DescriptorErroresIdentity : IdentityErrorDescriber
     {

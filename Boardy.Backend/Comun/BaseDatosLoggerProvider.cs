@@ -13,10 +13,9 @@ namespace Boardy.Backend.Comun
         public Channel<RegistroError> Canal { get; } = Channel.CreateUnbounded<RegistroError>();
     }
 
-    /// <summary>
-    /// Proveedor de ILogger que manda a la tabla RegistrosError todo lo de nivel Error o superior,
-    /// incluidas las excepciones no controladas que registra el manejador de excepciones de ASP.NET Core.
-    /// </summary>
+    // Proveedor de ILogger que manda a la tabla RegistrosError todo lo de nivel Error o superior,
+    // incluidas las excepciones no controladas que registra el manejador de excepciones de ASP.NET Core.
+    // Se suma a los loggers de siempre (consola, debug): no los reemplaza.
     public class BaseDatosLoggerProvider : ILoggerProvider
     {
         private readonly ColaRegistroErrores _cola;
@@ -28,6 +27,7 @@ namespace Boardy.Backend.Comun
             _httpContextAccessor = httpContextAccessor;
         }
 
+        // ASP.NET pide un logger por categoría (normalmente, el nombre de la clase que loguea).
         public ILogger CreateLogger(string categoria) => new BaseDatosLogger(categoria, this);
 
         public void Dispose()
@@ -45,9 +45,11 @@ namespace Boardy.Backend.Comun
                 _proveedor = proveedor;
             }
 
+            // Los scopes de logging no se usan en este log.
             public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 
-            // Los errores del propio EF Core se excluyen: guardarlos usaría EF Core y podría entrar en bucle.
+            // Solo Error y Critical. Los errores del propio EF Core se excluyen: guardarlos usaría EF Core
+            // y, si la base está caída, se generaría un error nuevo por cada intento (bucle infinito).
             public bool IsEnabled(LogLevel nivel) =>
                 nivel >= LogLevel.Error && !_categoria.StartsWith("Microsoft.EntityFrameworkCore", StringComparison.Ordinal);
 
@@ -58,7 +60,11 @@ namespace Boardy.Backend.Comun
                     return;
                 }
 
+                // Datos de la request en curso (si el error ocurrió durante una): ruta y usuario.
                 var contexto = _proveedor._httpContextAccessor.HttpContext;
+
+                // No se guarda acá (un logger no puede esperar a la base): se encola y lo guarda
+                // GuardadoRegistroErroresService en segundo plano. TryWrite nunca bloquea.
 
                 _proveedor._cola.Canal.Writer.TryWrite(new RegistroError
                 {

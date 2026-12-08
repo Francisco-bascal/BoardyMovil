@@ -5,15 +5,21 @@ using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 namespace Boardy.Backend.Comun
 {
     /// <summary>
-    /// Asigna mensajes en español a los atributos de validación que no definen su propio
-    /// ErrorMessage, para que no aparezcan los textos por defecto en inglés.
+    /// Traducción de los mensajes de validación al español (se registra en Program.cs).
+    ///   - MensajesValidacionEsProvider: para los atributos de los DTOs ([Required], [StringLength], etc.)
+    ///     que no traen su propio ErrorMessage. Los que sí lo traen se respetan.
+    ///   - MensajesBindingEs: para errores de "binding", que ocurren antes de validar (ej. llega texto
+    ///     donde se esperaba un número, o falta el cuerpo de la request).
+    /// En los mensajes, {0} es el nombre del campo, {1} y {2} los límites del atributo.
     /// </summary>
     public class MensajesValidacionEsProvider : IValidationMetadataProvider
     {
+        // ASP.NET lo llama una vez por cada propiedad de cada DTO al armar sus metadatos de validación.
         public void CreateValidationMetadata(ValidationMetadataProviderContext context)
         {
             foreach (var atributo in context.ValidationMetadata.ValidatorMetadata.OfType<ValidationAttribute>())
             {
+                // Si el DTO ya define su mensaje, no se pisa.
                 if (!string.IsNullOrEmpty(atributo.ErrorMessage) || atributo.ErrorMessageResourceName is not null)
                 {
                     continue;
@@ -41,7 +47,7 @@ namespace Boardy.Backend.Comun
 
     public static class MensajesBindingEs
     {
-        /// <summary>Configura los mensajes de enlace de modelos (valores vacíos, tipos inválidos) en español.</summary>
+        // Mensajes de binding (valores vacíos, tipos inválidos, cuerpo faltante) en español.
         public static void Aplicar(DefaultModelBindingMessageProvider proveedor)
         {
             proveedor.SetValueMustNotBeNullAccessor(_ => "Este campo es obligatorio.");

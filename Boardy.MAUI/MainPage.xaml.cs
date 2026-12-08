@@ -1,5 +1,8 @@
-﻿namespace Boardy.MAUI
+namespace Boardy.MAUI
 {
+    /// <summary>
+    /// Página nativa que aloja la BlazorWebView; desde ahí, toda la interfaz es Blazor (Components/Routes.razor).
+    /// </summary>
     public partial class MainPage : ContentPage
     {
         public MainPage()

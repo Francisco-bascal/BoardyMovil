@@ -3,6 +3,12 @@
 @inject TableroServicio TableroServicio
 @inject NavigationManager Navegacion
 @inject DialogoServicio Dialogo
+@*
+    Pantalla "Nueva / editar lista". En tableros Kanban pide el estado que representa la lista y solo
+    ofrece estados que no usa otra lista; en tableros libres ese campo no aparece.
+    Validación: el EditForm con DataAnnotationsValidator aplica las reglas del DTO antes de enviar
+    (mensajes debajo de cada campo); el backend las vuelve a validar y sus errores se muestran arriba.
+*@
 
 <Encabezado Titulo="@(EsNueva ? "Nueva lista" : "Editar lista")" Volver="@($"tableros/{TableroId}")" />
 
@@ -56,6 +62,7 @@
 
     private bool EsNueva => ListaTareaId is null;
 
+    // Carga el tablero (para saber si es Kanban), sus estados y, si se edita, la lista.
     protected override async Task OnInitializedAsync()
     {
         var tablero = await TableroServicio.ObtenerAsync(TableroId);
@@ -79,6 +86,7 @@
         }
     }
 
+    // Crea o actualiza la lista y vuelve al tablero.
     private async Task GuardarAsync()
     {
         _enviando = true;
@@ -96,6 +104,7 @@
         _error = resultado.Error;
     }
 
+    // Elimina la lista (pide confirmación); el backend lo impide si tiene tareas.
     private async Task EliminarAsync()
     {
         if (!await Dialogo.ConfirmarAsync("¿Eliminar la lista y todas sus tareas?", "Eliminar"))

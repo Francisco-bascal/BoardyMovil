@@ -1,5 +1,9 @@
 @page "/invitaciones"
 @inject MiembroServicio MiembroServicio
+@*
+    Pantalla "Invitaciones": las invitaciones pendientes del usuario, para aceptar o rechazar.
+    Al aceptar, el usuario entra al tablero como Lector.
+*@
 
 <Encabezado Titulo="Invitaciones" />
 
@@ -41,6 +45,7 @@ else
     private string? _error;
     private string? _aviso;
 
+    // Carga las invitaciones pendientes.
     protected override async Task OnInitializedAsync()
     {
         var resultado = await MiembroServicio.ListarRecibidasAsync();
@@ -48,6 +53,7 @@ else
         _invitaciones = resultado.Datos ?? new();
     }
 
+    // Acepta o rechaza y la quita de la lista.
     private async Task ResponderAsync(InvitacionTableroDto invitacion, bool aceptar)
     {
         var resultado = aceptar

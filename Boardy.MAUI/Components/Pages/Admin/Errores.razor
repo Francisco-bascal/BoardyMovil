@@ -1,5 +1,8 @@
 @page "/admin/errores"
 @inject UsuarioServicio UsuarioServicio
+@*
+    Pantalla "Log de errores" (solo administrador global): errores del sistema, del más reciente al más viejo.
+*@
 
 <Encabezado Titulo="Log de errores" Volver="admin" />
 
@@ -24,8 +27,10 @@
     private bool _cargando;
     private string? _error;
 
+    // Carga la primera página.
     protected override Task OnInitializedAsync() => CargarAsync();
 
+    // Pide una página y la agrega a la lista ("Ver más").
     private async Task CargarAsync()
     {
         _cargando = true;

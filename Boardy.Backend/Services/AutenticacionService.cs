@@ -12,6 +12,12 @@ namespace Boardy.Backend.Services
 {
     /// <summary>
     /// Registro e inicio de sesión de la app móvil: valida credenciales con Identity y emite un JWT.
+    ///
+    /// Reglas que aplica:
+    ///   - Mismo mensaje de error para correo inexistente y contraseña incorrecta (no revela qué cuentas existen).
+    ///   - Bloqueo por intentos: 5 contraseñas incorrectas seguidas bloquean la cuenta 5 minutos.
+    ///   - Una cuenta desactivada no puede iniciar sesión.
+    ///   - El token lleva el Id, correo, nombre, roles globales y el sello de seguridad del usuario.
     /// </summary>
     public class AutenticacionService : IAutenticacionService
     {
@@ -34,6 +40,7 @@ namespace Boardy.Backend.Services
             _opcionesJwt = opcionesJwt.Value;
         }
 
+        // Crea la cuenta (con las validaciones de UsuarioService) y devuelve la sesión iniciada.
         public async Task<ResultadoOperacion<SesionDto>> RegistrarAsync(RegistrarUsuarioDto dto)
         {
             var creado = await _usuarioService.CrearAsync(dto);
@@ -46,6 +53,7 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion<SesionDto>.Exitoso(await CrearSesionAsync(usuario!));
         }
 
+        // Verifica correo y contraseña y devuelve la sesión (JWT + perfil).
         public async Task<ResultadoOperacion<SesionDto>> IniciarSesionAsync(IniciarSesionDto dto)
         {
             var usuario = await _userManager.FindByEmailAsync(dto.Email.Trim());
@@ -56,6 +64,7 @@ namespace Boardy.Backend.Services
                 return ResultadoOperacion<SesionDto>.Fallo(MensajeCredencialesInvalidas);
             }
 
+            // lockoutOnFailure: cada contraseña incorrecta suma un intento fallido; al 5.º la cuenta se bloquea.
             var resultado = await _signInManager.CheckPasswordSignInAsync(usuario, dto.Contrasena, lockoutOnFailure: true);
 
             if (resultado.IsLockedOut)
@@ -68,6 +77,7 @@ namespace Boardy.Backend.Services
                 return ResultadoOperacion<SesionDto>.Fallo(MensajeCredencialesInvalidas);
             }
 
+            // Regla de usuario activo: se chequea después de la contraseña para no revelar el estado a terceros.
             if (!usuario.Estado)
             {
                 return ResultadoOperacion<SesionDto>.Fallo("La cuenta está desactivada.");
@@ -76,6 +86,7 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion<SesionDto>.Exitoso(await CrearSesionAsync(usuario));
         }
 
+        // Arma y firma el JWT con los datos del usuario. Vence a las DuracionHoras (8 h por defecto).
         private async Task<SesionDto> CrearSesionAsync(Usuario usuario)
         {
             var roles = await _userManager.GetRolesAsync(usuario);

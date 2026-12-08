@@ -8,6 +8,19 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Boardy.Backend.Services
 {
+    /// <summary>
+    /// Lógica de negocio de los usuarios: perfil propio, administración de la plataforma y eliminación de cuenta.
+    /// Usa UserManager de Identity para todo lo que toca contraseñas, correo y roles.
+    ///
+    /// Reglas que aplica:
+    ///   - Correo único (Identity, RequireUniqueEmail); el correo es también el nombre de usuario.
+    ///   - Contraseñas: mínimo 6 caracteres con mayúscula, minúscula, número y símbolo (Identity).
+    ///   - Un administrador no puede desactivarse ni quitarse el rol a sí mismo.
+    ///   - Desactivar, cambiar el rol global o la contraseña cambia el sello de seguridad: los tokens
+    ///     emitidos dejan de valer (ver OnTokenValidated en Program.cs).
+    ///   - Eliminar la cuenta: no se permite a propietarios de tableros ni al único administrador;
+    ///     la cuenta se anonimiza (no se borra) para conservar comentarios y auditoría.
+    /// </summary>
     public class UsuarioService : IUsuarioService
     {
         private const int MaximoResultadosBusqueda = 20;
@@ -23,6 +36,7 @@ namespace Boardy.Backend.Services
             _fotoPerfilService = fotoPerfilService;
         }
 
+        // Todos los usuarios (sin las cuentas eliminadas) con su estado y si son administradores. Panel de administración.
         public async Task<IReadOnlyList<UsuarioAdministracionDto>> ListarAsync(CancellationToken cancellationToken = default)
         {
             var administradores = (await _userManager.GetUsersInRoleAsync(RolesGlobales.Administrador))
@@ -51,6 +65,7 @@ namespace Boardy.Backend.Services
             return usuarios;
         }
 
+        // Un usuario para la pantalla de edición del administrador.
         public async Task<ResultadoOperacion<UsuarioAdministracionDto>> ObtenerAsync(string usuarioId, CancellationToken cancellationToken = default)
         {
             var usuario = await _userManager.FindByIdAsync(usuarioId);
@@ -60,6 +75,7 @@ namespace Boardy.Backend.Services
                 : ResultadoOperacion<UsuarioAdministracionDto>.Exitoso(await MapearAdministracionAsync(usuario));
         }
 
+        // Usuarios activos cuyo nombre, apellido o correo contienen el texto (máximo 20). Se usa para invitar.
         public async Task<IReadOnlyList<UsuarioBusquedaDto>> BuscarAsync(string texto, CancellationToken cancellationToken = default)
         {
             var filtro = texto.Trim();
@@ -81,6 +97,7 @@ namespace Boardy.Backend.Services
                 .ToListAsync(cancellationToken);
         }
 
+        // Crea una cuenta activa (registro propio o alta por un administrador).
         public async Task<ResultadoOperacion<UsuarioAdministracionDto>> CrearAsync(RegistrarUsuarioDto dto)
         {
             var email = dto.Email.Trim();
@@ -104,6 +121,7 @@ namespace Boardy.Backend.Services
                 : ResultadoOperacion<UsuarioAdministracionDto>.Fallo(Errores(resultado));
         }
 
+        // Edición de un usuario por un administrador; la contraseña solo cambia si se envía una nueva.
         public async Task<ResultadoOperacion<UsuarioAdministracionDto>> EditarAsync(string usuarioId, EditarUsuarioDto dto)
         {
             var usuario = await _userManager.FindByIdAsync(usuarioId);
@@ -117,6 +135,7 @@ namespace Boardy.Backend.Services
             // La contraseña se valida antes de tocar nada, para no guardar los datos a medias.
             if (cambiaContrasena)
             {
+                // Se corren los mismos validadores que usa Identity (largo, mayúscula, minúscula, número, símbolo).
                 foreach (var validador in _userManager.PasswordValidators)
                 {
                     var validacion = await validador.ValidateAsync(_userManager, usuario, dto.NuevaContrasena);
@@ -150,6 +169,7 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion<UsuarioAdministracionDto>.Exitoso(await MapearAdministracionAsync(usuario), "Usuario actualizado correctamente.");
         }
 
+        // Activa o desactiva una cuenta (no la propia).
         public async Task<ResultadoOperacion> AlternarEstadoAsync(string usuarioId, string usuarioActualId)
         {
             var (usuario, error) = await ObtenerOtroUsuarioAsync(usuarioId, usuarioActualId);
@@ -168,6 +188,7 @@ namespace Boardy.Backend.Services
                 : ResultadoOperacion.Fallo(Errores(resultado));
         }
 
+        // Da o quita el rol global Administrador (no a uno mismo).
         public async Task<ResultadoOperacion> AlternarAdministradorAsync(string usuarioId, string usuarioActualId)
         {
             var (usuario, error) = await ObtenerOtroUsuarioAsync(usuarioId, usuarioActualId);
@@ -192,6 +213,7 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion.Exitoso(eraAdministrador ? "Se quitó el rol Administrador." : "Se asignó el rol Administrador.");
         }
 
+        // Datos del usuario autenticado.
         public async Task<ResultadoOperacion<PerfilDto>> ObtenerPerfilAsync(string usuarioId)
         {
             var usuario = await _userManager.FindByIdAsync(usuarioId);
@@ -201,6 +223,7 @@ namespace Boardy.Backend.Services
                 : ResultadoOperacion<PerfilDto>.Exitoso(await MapearPerfilAsync(usuario));
         }
 
+        // El usuario edita sus propios datos (nombre, apellido, correo).
         public async Task<ResultadoOperacion<PerfilDto>> ActualizarPerfilAsync(string usuarioId, ActualizarPerfilDto dto)
         {
             var usuario = await _userManager.FindByIdAsync(usuarioId);
@@ -217,6 +240,8 @@ namespace Boardy.Backend.Services
                 : ResultadoOperacion<PerfilDto>.Fallo(Errores(resultado));
         }
 
+        // El usuario cambia su contraseña: Identity verifica la actual y valida la nueva.
+        // También cambia el sello, así que la app vuelve a iniciar sesión con la contraseña nueva.
         public async Task<ResultadoOperacion> CambiarContrasenaAsync(string usuarioId, CambiarContrasenaDto dto)
         {
             var usuario = await _userManager.FindByIdAsync(usuarioId);
@@ -232,6 +257,7 @@ namespace Boardy.Backend.Services
                 : ResultadoOperacion.Fallo(Errores(resultado));
         }
 
+        // El usuario elimina su propia cuenta. Ver reglas en el resumen de la clase.
         public async Task<ResultadoOperacion> EliminarCuentaAsync(string usuarioId, CancellationToken cancellationToken = default)
         {
             var usuario = await _userManager.FindByIdAsync(usuarioId);
@@ -240,7 +266,8 @@ namespace Boardy.Backend.Services
                 return ResultadoOperacion.NoExiste("El usuario no existe.");
             }
 
-            // No eliminación de propietario: primero debe transferir o eliminar sus tableros.
+            // Regla de propietario: quien es dueño de algún tablero no puede eliminar su cuenta; primero tiene
+            // que transferir la propiedad o eliminar esos tableros (si no, quedarían tableros sin dueño).
             if (await _context.Tableros.AnyAsync(t => t.PropietarioId == usuario.Id, cancellationToken))
             {
                 return ResultadoOperacion.Fallo("Sos propietario de al menos un tablero: transferí la propiedad o eliminalo antes de borrar tu cuenta.");
@@ -257,6 +284,8 @@ namespace Boardy.Backend.Services
             await using var transaccion = await _context.Database.BeginTransactionAsync(cancellationToken);
             var fotoAnterior = usuario.FotoPerfil;
 
+            // Sale de todos sus tableros: primero sus asignaciones a tareas (Restrict), después sus membresías
+            // (y en cascada sus roles), y se borran las invitaciones que envió o recibió.
             _context.TareaMiembros.RemoveRange(await _context.TareaMiembros.Where(m => m.TableroMiembro.UsuarioId == usuario.Id).ToListAsync(cancellationToken));
             _context.TableroMiembros.RemoveRange(await _context.TableroMiembros.Where(m => m.UsuarioId == usuario.Id).ToListAsync(cancellationToken));
             _context.InvitacionTableros.RemoveRange(await _context.InvitacionTableros
@@ -297,9 +326,11 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion.Exitoso("Tu cuenta fue eliminada.");
         }
 
+        // Busca al usuario sobre el que actúa un administrador, validando que no sea él mismo ni una cuenta eliminada.
         private async Task<(Usuario? Usuario, ResultadoOperacion? Error)> ObtenerOtroUsuarioAsync(string usuarioId, string usuarioActualId)
         {
-            // No modificación de usuario propio: no podés desactivarte ni cambiar tu rol global.
+            // Regla de no autoaplicación: un administrador no puede desactivarse ni quitarse el rol a sí mismo
+            // (evita que la plataforma se quede sin administradores por error).
             if (usuarioId == usuarioActualId)
             {
                 return (null, ResultadoOperacion.Fallo("No podés aplicar esta acción sobre tu propia cuenta."));
@@ -313,7 +344,7 @@ namespace Boardy.Backend.Services
                 : (usuario, null);
         }
 
-        // El correo es también el nombre de usuario, como en la versión web.
+        // Copia los datos personales al usuario. El correo es también el nombre de usuario (UserName).
         private static void AplicarDatosPersonales(Usuario usuario, string nombre, string apellido, string email)
         {
             usuario.Nombre = nombre.Trim();
@@ -322,6 +353,7 @@ namespace Boardy.Backend.Services
             usuario.UserName = email.Trim();
         }
 
+        // Entidad → DTO del panel de administración.
         private async Task<UsuarioAdministracionDto> MapearAdministracionAsync(Usuario usuario) => new()
         {
             UsuarioId = usuario.Id,
@@ -335,6 +367,7 @@ namespace Boardy.Backend.Services
             EsAdministrador = await _userManager.IsInRoleAsync(usuario, RolesGlobales.Administrador)
         };
 
+        // Entidad → DTO de perfil.
         private async Task<PerfilDto> MapearPerfilAsync(Usuario usuario) => new()
         {
             UsuarioId = usuario.Id,
@@ -345,6 +378,7 @@ namespace Boardy.Backend.Services
             EsAdministrador = await _userManager.IsInRoleAsync(usuario, RolesGlobales.Administrador)
         };
 
+        // Une los mensajes de error de Identity (ya en español) en un solo texto.
         private static string Errores(IdentityResult resultado) =>
             string.Join(" ", resultado.Errors.Select(e => e.Description));
     }

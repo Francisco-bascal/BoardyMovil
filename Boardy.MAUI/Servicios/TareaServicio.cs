@@ -2,7 +2,11 @@ using Boardy.MAUI.Modelos;
 
 namespace Boardy.MAUI.Servicios
 {
-    /// <summary>Tareas, su asignación de miembros y etiquetas, y sus comentarios.</summary>
+    /// <summary>
+    /// Tareas, sus responsables y etiquetas, y sus comentarios.
+    /// Cada método llama a un endpoint de la API (misma ruta que en el backend) a través de ApiCliente,
+    /// que agrega el token y traduce los errores; no tiene lógica de negocio: esa vive en el backend.
+    /// </summary>
     public class TareaServicio
     {
         private readonly ApiCliente _api;
@@ -14,6 +18,7 @@ namespace Boardy.MAUI.Servicios
 
         public Task<ResultadoApi<List<TareaDto>>> ListarPorTableroAsync(int tableroId) => _api.GetAsync<List<TareaDto>>($"api/tableros/{tableroId}/tareas");
 
+        // "Mis tareas": GET api/tareas/asignadas.
         public Task<ResultadoApi<List<TareaDto>>> ListarAsignadasAsync() => _api.GetAsync<List<TareaDto>>("api/tareas/asignadas");
 
         public Task<ResultadoApi<TareaDto>> ObtenerAsync(int tareaId) => _api.GetAsync<TareaDto>($"api/tareas/{tareaId}");

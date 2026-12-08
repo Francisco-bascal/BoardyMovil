@@ -4,6 +4,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Boardy.Backend.Services
 {
+    /// <summary>
+    /// Catálogo de roles de tablero (solo lectura): la app lo usa para elegir el rol de un miembro.
+    /// </summary>
     public class RolMiembroService : IRolMiembroService
     {
         private readonly AppDbContext _context;
@@ -13,6 +16,7 @@ namespace Boardy.Backend.Services
             _context = context;
         }
 
+        // Roles del catálogo con cuántos miembros los tienen.
         public async Task<IReadOnlyList<RolMiembroDto>> ListarAsync(CancellationToken cancellationToken = default)
         {
             return await _context.RolMiembros

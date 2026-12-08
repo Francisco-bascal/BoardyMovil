@@ -3,11 +3,15 @@ using Boardy.Backend.DTOs;
 
 namespace Boardy.Backend.Services
 {
+    /// <summary>
+    /// Tareas: alta, edición, baja, movimiento, cambio de estado y responsables. Contrato que implementa TareaService;
+    /// los controladores dependen de esta interfaz (inyección de dependencias), no de la clase.
+    /// </summary>
     public interface ITareaService
     {
         Task<IReadOnlyList<TareaDto>> ListarPorTableroAsync(int tableroId, CancellationToken cancellationToken = default);
 
-        /// <summary>Tareas no finalizadas asignadas al usuario, en todos sus tableros.</summary>
+        // Tareas no finalizadas asignadas al usuario, en todos sus tableros.
         Task<IReadOnlyList<TareaDto>> ListarAsignadasAsync(string usuarioId, CancellationToken cancellationToken = default);
 
         Task<ResultadoOperacion<TareaDto>> ObtenerAsync(int tareaId, CancellationToken cancellationToken = default);

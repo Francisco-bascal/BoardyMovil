@@ -1,5 +1,8 @@
 @page "/tableros/{TableroId:int}/auditoria"
 @inject TableroServicio TableroServicio
+@*
+    Pantalla "Auditoría" del tablero (Propietario y Administrador): quién hizo qué y cuándo.
+*@
 
 <Encabezado Titulo="Auditoría" Volver="@($"tableros/{TableroId}")" />
 
@@ -25,8 +28,10 @@
     private bool _cargando;
     private string? _error;
 
+    // Carga la primera página.
     protected override Task OnInitializedAsync() => CargarAsync();
 
+    // Pide una página y la agrega a la lista ("Ver más").
     private async Task CargarAsync()
     {
         _cargando = true;

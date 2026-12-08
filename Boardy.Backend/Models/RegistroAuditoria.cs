@@ -1,5 +1,8 @@
 namespace Boardy.Backend.Models
 {
+    /// <summary>
+    /// Una acción realizada en un tablero (quién, qué y cuándo). La consultan Propietario y Administrador.
+    /// </summary>
     public class RegistroAuditoria
     {
         public int RegistroAuditoriaId { get; set; }

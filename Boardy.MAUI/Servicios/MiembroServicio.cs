@@ -2,7 +2,11 @@ using Boardy.MAUI.Modelos;
 
 namespace Boardy.MAUI.Servicios
 {
-    /// <summary>Miembros de un tablero e invitaciones.</summary>
+    /// <summary>
+    /// Miembros de un tablero, búsqueda de usuarios e invitaciones (enviadas y recibidas).
+    /// Cada método llama a un endpoint de la API (misma ruta que en el backend) a través de ApiCliente,
+    /// que agrega el token y traduce los errores; no tiene lógica de negocio: esa vive en el backend.
+    /// </summary>
     public class MiembroServicio
     {
         private readonly ApiCliente _api;

@@ -6,6 +6,15 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Boardy.Backend.Services
 {
+    /// <summary>
+    /// Lógica de negocio de las etiquetas de un tablero y de su asignación a tareas.
+    ///
+    /// Reglas que aplica:
+    ///   - Nombre único dentro del tablero (también lo garantiza un índice único).
+    ///   - No se elimina una etiqueta que está puesta en alguna tarea.
+    ///   - Una etiqueta solo se pone en tareas de su mismo tablero, y una sola vez por tarea.
+    ///   - Toda acción queda registrada en la auditoría del tablero.
+    /// </summary>
     public class EtiquetaService : IEtiquetaService
     {
         private readonly AppDbContext _context;
@@ -17,6 +26,7 @@ namespace Boardy.Backend.Services
             _auditoria = auditoria;
         }
 
+        // Etiquetas del tablero por nombre, con cuántas tareas usan cada una.
         public async Task<IReadOnlyList<EtiquetaDto>> ListarAsync(int tableroId, CancellationToken cancellationToken = default)
         {
             return await _context.Etiquetas
@@ -34,6 +44,7 @@ namespace Boardy.Backend.Services
                 .ToListAsync(cancellationToken);
         }
 
+        // Tablero al que pertenece la etiqueta: el controlador lo usa para evaluar el permiso. null si no existe.
         public async Task<int?> ObtenerTableroIdAsync(int etiquetaId, CancellationToken cancellationToken = default)
         {
             return await _context.Etiquetas
@@ -43,6 +54,7 @@ namespace Boardy.Backend.Services
                 .FirstOrDefaultAsync(cancellationToken);
         }
 
+        // Crea una etiqueta en el tablero.
         public async Task<ResultadoOperacion<EtiquetaDto>> CrearAsync(int tableroId, CrearEtiquetaDto dto, CancellationToken cancellationToken = default)
         {
             if (!await _context.Tableros.AnyAsync(t => t.TableroId == tableroId, cancellationToken))
@@ -73,6 +85,7 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion<EtiquetaDto>.Exitoso(Mapear(etiqueta, 0), "Etiqueta creada correctamente.");
         }
 
+        // Edita nombre, descripción y color.
         public async Task<ResultadoOperacion<EtiquetaDto>> ActualizarAsync(int etiquetaId, ActualizarEtiquetaDto dto, CancellationToken cancellationToken = default)
         {
             var etiqueta = await _context.Etiquetas.FirstOrDefaultAsync(e => e.EtiquetaId == etiquetaId, cancellationToken);
@@ -100,6 +113,7 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion<EtiquetaDto>.Exitoso(Mapear(etiqueta, cantidadTareas), "Etiqueta actualizada correctamente.");
         }
 
+        // Elimina una etiqueta que no está en uso.
         public async Task<ResultadoOperacion> EliminarAsync(int etiquetaId, CancellationToken cancellationToken = default)
         {
             var etiqueta = await _context.Etiquetas.FirstOrDefaultAsync(e => e.EtiquetaId == etiquetaId, cancellationToken);
@@ -109,7 +123,7 @@ namespace Boardy.Backend.Services
                 return ResultadoOperacion.NoExiste("La etiqueta no existe.");
             }
 
-            // No eliminación de etiquetas en uso: no puede estar asignada a tareas.
+            // Regla de etiqueta en uso: no se elimina si está puesta en alguna tarea (habría que quitarla antes).
             if (await _context.TareaEtiquetas.AnyAsync(te => te.EtiquetaId == etiquetaId, cancellationToken))
             {
                 return ResultadoOperacion.Fallo("No se puede eliminar una etiqueta que está asignada a tareas.");
@@ -122,6 +136,7 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion.Exitoso("Etiqueta eliminada correctamente.");
         }
 
+        // Pone una etiqueta en una tarea.
         public async Task<ResultadoOperacion> AsignarATareaAsync(int tareaId, int etiquetaId, CancellationToken cancellationToken = default)
         {
             var tableroTareaId = await ObtenerTableroDeTareaAsync(tareaId, cancellationToken);
@@ -142,7 +157,7 @@ namespace Boardy.Backend.Services
                 return ResultadoOperacion.Fallo("La etiqueta no pertenece al tablero de la tarea.");
             }
 
-            // No asignación duplicada: la tarea no puede tener ya esa etiqueta.
+            // Regla de no duplicación: la tarea no puede tener ya esa etiqueta (también lo garantiza un índice único).
             if (await _context.TareaEtiquetas.AnyAsync(te => te.TareaId == tareaId && te.EtiquetaId == etiquetaId, cancellationToken))
             {
                 return ResultadoOperacion.Fallo("La tarea ya tiene esa etiqueta.");
@@ -157,6 +172,7 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion.Exitoso("Etiqueta asignada correctamente.");
         }
 
+        // Quita una etiqueta de una tarea.
         public async Task<ResultadoOperacion> QuitarDeTareaAsync(int tareaId, int etiquetaId, CancellationToken cancellationToken = default)
         {
             var asignacion = await _context.TareaEtiquetas
@@ -175,6 +191,7 @@ namespace Boardy.Backend.Services
             return ResultadoOperacion.Exitoso("Etiqueta quitada correctamente.");
         }
 
+        // Tablero de la tarea (null si no existe), para validar que etiqueta y tarea sean del mismo tablero.
         private async Task<int?> ObtenerTableroDeTareaAsync(int tareaId, CancellationToken cancellationToken)
         {
             return await _context.Tareas
@@ -184,6 +201,7 @@ namespace Boardy.Backend.Services
                 .FirstOrDefaultAsync(cancellationToken);
         }
 
+        // Entidad → DTO de respuesta.
         private static EtiquetaDto Mapear(Etiqueta etiqueta, int cantidadTareas) => new()
         {
             EtiquetaId = etiqueta.EtiquetaId,

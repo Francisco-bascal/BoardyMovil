@@ -1,5 +1,8 @@
 namespace Boardy.MAUI.Modelos
 {
+    /// <summary>
+    /// Prioridad de una tarea. Se guarda como texto en la base.
+    /// </summary>
     public enum PrioridadTarea
     {
         Baja,

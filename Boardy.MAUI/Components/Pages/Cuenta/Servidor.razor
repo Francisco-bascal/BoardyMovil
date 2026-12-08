@@ -3,6 +3,10 @@
 @inject HttpClient Http
 @inject SesionServicio Sesion
 @inject NavigationManager Navegacion
+@*
+    Pantalla "Servidor": elegir la URL del backend (opciones rápidas o escrita a mano), probarla y guardarla.
+    Guardar cierra la sesión actual, porque el token pertenece al servidor anterior.
+*@
 
 <Encabezado Titulo="Servidor" Volver="login" />
 
@@ -42,6 +46,7 @@
     private string? _aviso;
     private bool _probando;
 
+    // Hace una llamada de prueba a la URL escrita e informa si el servidor responde.
     private async Task ProbarAsync()
     {
         _error = _aviso = null;
@@ -68,6 +73,7 @@
         }
     }
 
+    // Valida y guarda la URL; cierra la sesión y vuelve al login.
     private void Guardar()
     {
         _error = _aviso = null;

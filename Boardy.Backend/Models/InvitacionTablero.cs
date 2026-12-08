@@ -1,5 +1,8 @@
 namespace Boardy.Backend.Models
 {
+    /// <summary>
+    /// Invitación para unirse a un tablero: quién invita, a quién, con qué mensaje y en qué estado está.
+    /// </summary>
     public class InvitacionTablero
     {
         public int InvitacionTableroId { get; set; }

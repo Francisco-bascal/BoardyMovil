@@ -2,6 +2,9 @@
 @layout LayoutPublico
 @inject AutenticacionServicio Autenticacion
 @inject NavigationManager Navegacion
+@*
+    Pantalla de registro: crea la cuenta con FormularioUsuario y entra directo a Mis tableros.
+*@
 
 <Encabezado Titulo="Crear cuenta" Volver="login" />
 
@@ -14,6 +17,7 @@
     private string? _error;
     private bool _enviando;
 
+    // Registra la cuenta; si sale bien, la sesión ya queda iniciada.
     private async Task RegistrarAsync()
     {
         _enviando = true;

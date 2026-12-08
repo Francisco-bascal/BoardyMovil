@@ -1,7 +1,11 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
 @implements IDisposable
 @inject SesionServicio Sesion
 @inject NavigationManager Navegacion
+@*
+    Layout de las pantallas con sesión iniciada: contenido + barra inferior.
+    Custodia la sesión: si se cierra (logout, token vencido, servidor sin respuesta) redirige al login.
+*@
 
 @if (Sesion.Activa)
 {
@@ -13,12 +17,14 @@
 }
 
 @code {
+    // Se suscribe a los cambios de sesión y verifica que haya una al entrar.
     protected override void OnInitialized()
     {
         Sesion.Cambio += AlCambiarSesion;
         RedirigirSiNoHaySesion();
     }
 
+    // Cada vez que la sesión cambia: redirige si se cerró y redibuja (ej. nombre o foto nuevos).
     private void AlCambiarSesion()
     {
         RedirigirSiNoHaySesion();
@@ -34,5 +40,6 @@
         }
     }
 
+    // Se desuscribe del evento al destruirse el layout (evita fugas de memoria).
     public void Dispose() => Sesion.Cambio -= AlCambiarSesion;
 }

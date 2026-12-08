@@ -1,5 +1,8 @@
 namespace Boardy.Backend.Models
 {
+    /// <summary>
+    /// Rol de tablero del catálogo fijo: Propietario, Administrador, Operario o Lector.
+    /// </summary>
     public class RolMiembro
     {
         public int RolMiembroId { get; set; }

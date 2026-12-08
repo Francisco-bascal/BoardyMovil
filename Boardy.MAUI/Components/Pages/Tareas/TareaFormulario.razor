@@ -4,6 +4,12 @@
 @inject TableroServicio TableroServicio
 @inject NavigationManager Navegacion
 @inject DialogoServicio Dialogo
+@*
+    Pantalla "Nueva / editar tarea": título, descripción, vencimiento, prioridad y estado.
+    Si la lista tiene estado (Kanban), el selector de estado no aparece: la tarea toma el de la lista.
+    Validación: el EditForm con DataAnnotationsValidator aplica las reglas del DTO antes de enviar
+    (mensajes debajo de cada campo); el backend las vuelve a validar y sus errores se muestran arriba.
+*@
 
 <Encabezado Titulo="@(EsNueva ? "Nueva tarea" : "Editar tarea")" Volver="@UrlVolver" />
 
@@ -77,6 +83,7 @@
 
     private string UrlVolver => EsNueva ? $"tableros/{_tableroId}" : $"tareas/{TareaId}";
 
+    // Carga los estados del tablero y, si se edita, la tarea.
     protected override async Task OnInitializedAsync()
     {
         _tableroId = TableroIdConsulta ?? 0;
@@ -118,6 +125,7 @@
         }
     }
 
+    // Crea o actualiza la tarea y abre su detalle.
     private async Task GuardarAsync()
     {
         _enviando = true;
@@ -135,6 +143,7 @@
         _error = resultado.Error;
     }
 
+    // Elimina la tarea (pide confirmación) y vuelve al tablero.
     private async Task EliminarAsync()
     {
         if (!await Dialogo.ConfirmarAsync("¿Eliminar la tarea con sus comentarios?", "Eliminar"))

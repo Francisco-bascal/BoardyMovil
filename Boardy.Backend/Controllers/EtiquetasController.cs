@@ -6,6 +6,10 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Boardy.Backend.Controllers
 {
+    /// <summary>
+    /// Etiquetas de cada tablero.
+    /// Cada endpoint: valida el permiso (ValidarAccesoAsync), llama al servicio y traduce el resultado (Responder).
+    /// </summary>
     [Route("api")]
     public class EtiquetasController : ControladorApiBase
     {
@@ -17,6 +21,9 @@ namespace Boardy.Backend.Controllers
             _etiquetaService = etiquetaService;
         }
 
+        // GET api/tableros/{tableroId:int}/etiquetas
+        // Etiquetas del tablero.
+        // Permiso: cualquier miembro del tablero (política VerTablero).
         [HttpGet("tableros/{tableroId:int}/etiquetas")]
         public async Task<ActionResult<IReadOnlyList<EtiquetaDto>>> Listar(int tableroId, CancellationToken cancellationToken)
         {
@@ -29,6 +36,9 @@ namespace Boardy.Backend.Controllers
             return Ok(await _etiquetaService.ListarAsync(tableroId, cancellationToken));
         }
 
+        // POST api/tableros/{tableroId:int}/etiquetas
+        // Crea una etiqueta.
+        // Permiso: Propietario o Administrador del tablero (política AdministrarTablero).
         [HttpPost("tableros/{tableroId:int}/etiquetas")]
         public async Task<ActionResult<EtiquetaDto>> Crear(int tableroId, CrearEtiquetaDto dto, CancellationToken cancellationToken)
         {
@@ -41,6 +51,9 @@ namespace Boardy.Backend.Controllers
             return Responder(await _etiquetaService.CrearAsync(tableroId, dto, cancellationToken));
         }
 
+        // PUT api/etiquetas/{id:int}
+        // Edita una etiqueta.
+        // Permiso: Propietario o Administrador del tablero (política AdministrarTablero).
         [HttpPut("etiquetas/{id:int}")]
         public async Task<ActionResult<EtiquetaDto>> Actualizar(int id, ActualizarEtiquetaDto dto, CancellationToken cancellationToken)
         {
@@ -53,6 +66,9 @@ namespace Boardy.Backend.Controllers
             return Responder(await _etiquetaService.ActualizarAsync(id, dto, cancellationToken));
         }
 
+        // DELETE api/etiquetas/{id:int}
+        // Elimina una etiqueta que no está en uso.
+        // Permiso: Propietario o Administrador del tablero (política AdministrarTablero).
         [HttpDelete("etiquetas/{id:int}")]
         public async Task<ActionResult> Eliminar(int id, CancellationToken cancellationToken)
         {

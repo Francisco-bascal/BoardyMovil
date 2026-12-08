@@ -2,7 +2,11 @@ using Boardy.MAUI.Modelos;
 
 namespace Boardy.MAUI.Servicios
 {
-    /// <summary>Tableros, sus listas, estados, etiquetas y auditoría, y el catálogo de roles.</summary>
+    /// <summary>
+    /// Tableros, sus listas, estados, etiquetas y auditoría, y el catálogo de roles.
+    /// Cada método llama a un endpoint de la API (misma ruta que en el backend) a través de ApiCliente,
+    /// que agrega el token y traduce los errores; no tiene lógica de negocio: esa vive en el backend.
+    /// </summary>
     public class TableroServicio
     {
         private readonly ApiCliente _api;

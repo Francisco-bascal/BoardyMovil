@@ -3,6 +3,10 @@ using Boardy.Backend.DTOs;
 
 namespace Boardy.Backend.Services
 {
+    /// <summary>
+    /// Listas (columnas) de cada tablero. Contrato que implementa ListaTareaService;
+    /// los controladores dependen de esta interfaz (inyección de dependencias), no de la clase.
+    /// </summary>
     public interface IListaTareaService
     {
         Task<IReadOnlyList<ListaTareaDto>> ListarAsync(int tableroId, CancellationToken cancellationToken = default);

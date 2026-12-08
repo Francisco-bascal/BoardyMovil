@@ -3,6 +3,10 @@ using Boardy.Backend.DTOs;
 
 namespace Boardy.Backend.Services
 {
+    /// <summary>
+    /// Invitaciones a tableros: enviar, aceptar, rechazar y cancelar. Contrato que implementa InvitacionService;
+    /// los controladores dependen de esta interfaz (inyección de dependencias), no de la clase.
+    /// </summary>
     public interface IInvitacionService
     {
         Task<IReadOnlyList<InvitacionTableroDto>> ListarRecibidasAsync(string usuarioId, CancellationToken cancellationToken = default);

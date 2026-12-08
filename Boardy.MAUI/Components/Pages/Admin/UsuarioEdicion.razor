@@ -2,6 +2,12 @@
 @inject UsuarioServicio UsuarioServicio
 @inject SesionServicio Sesion
 @inject NavigationManager Navegacion
+@*
+    Pantalla "Editar usuario" (administrador global): datos personales, contraseña opcional
+    (dos veces, deben coincidir; vacías = no se cambia), activar/desactivar y rol de administrador.
+    Validación: el EditForm con DataAnnotationsValidator aplica las reglas del DTO antes de enviar
+    (mensajes debajo de cada campo); el backend las vuelve a validar y sus errores se muestran arriba.
+*@
 
 <Encabezado Titulo="Editar usuario" Volver="admin/usuarios" />
 
@@ -74,8 +80,10 @@
     // Nadie puede desactivarse ni cambiar su propio rol global (regla del backend).
     private bool EsUnoMismo => UsuarioId == Sesion.Usuario?.UsuarioId;
 
+    // Carga el usuario a editar.
     protected override async Task OnInitializedAsync() => await CargarAsync();
 
+    // Lee el usuario y completa el formulario.
     private async Task CargarAsync()
     {
         var resultado = await UsuarioServicio.ObtenerAsync(UsuarioId);
@@ -87,6 +95,7 @@
         }
     }
 
+    // Guarda los datos; contraseña vacía se envía como null para no cambiarla.
     private async Task GuardarAsync()
     {
         // Un texto vacío significa "no cambiar la contraseña".
@@ -106,12 +115,15 @@
         _error = resultado.Error;
     }
 
+    // Activa o desactiva la cuenta. El backend impide hacerlo con la propia.
     private async Task AlternarEstadoAsync() =>
         await Informar(await UsuarioServicio.AlternarEstadoAsync(UsuarioId), "Estado actualizado.");
 
+    // Da o quita el rol global de administrador (el backend impide hacerlo con la propia cuenta).
     private async Task AlternarAdministradorAsync() =>
         await Informar(await UsuarioServicio.AlternarAdministradorAsync(UsuarioId), "Rol actualizado.");
 
+    // Muestra el resultado (aviso o error) y recarga si salió bien.
     private async Task Informar(ResultadoApi resultado, string aviso)
     {
         await CargarAsync();

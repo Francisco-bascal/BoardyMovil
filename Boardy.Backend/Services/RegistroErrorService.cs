@@ -5,7 +5,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Boardy.Backend.Services
 {
-    /// <summary>Consulta del log de errores para el administrador de la plataforma.</summary>
+    /// <summary>
+    /// Consulta del log de errores para el administrador de la plataforma.
+    /// </summary>
     public class RegistroErrorService : IRegistroErrorService
     {
         private readonly AppDbContext _context;
@@ -15,6 +17,7 @@ namespace Boardy.Backend.Services
             _context = context;
         }
 
+        // Errores del más reciente al más viejo, de a 50.
         public async Task<Pagina<RegistroErrorDto>> ListarAsync(int pagina, CancellationToken cancellationToken = default)
         {
             var numero = Math.Max(1, pagina);

@@ -3,6 +3,12 @@
 @inject TableroServicio TableroServicio
 @inject NavigationManager Navegacion
 @inject DialogoServicio Dialogo
+@*
+    Pantalla "Nuevo / editar tablero": nombre, descripción y, solo al crear, el esquema (Kanban o libre),
+    que no se puede cambiar después. El Propietario también ve el botón para eliminar el tablero.
+    Validación: el EditForm con DataAnnotationsValidator aplica las reglas del DTO antes de enviar
+    (mensajes debajo de cada campo); el backend las vuelve a validar y sus errores se muestran arriba.
+*@
 
 <Encabezado Titulo="@(EsNuevo ? "Nuevo tablero" : "Editar tablero")" Volver="@(EsNuevo ? "tableros" : $"tableros/{TableroId}")" />
 
@@ -51,6 +57,7 @@
 
     private bool EsNuevo => TableroId is null;
 
+    // Si se edita, carga el tablero y si el usuario es su propietario.
     protected override async Task OnInitializedAsync()
     {
         if (EsNuevo)
@@ -74,6 +81,7 @@
         _esPropietario = resultado.Datos.EsPropietario;
     }
 
+    // Crea o actualiza el tablero.
     private async Task GuardarAsync()
     {
         _enviando = true;
@@ -104,6 +112,7 @@
         _error = actualizado.Error;
     }
 
+    // Elimina el tablero con todo su contenido (pide confirmación).
     private async Task EliminarAsync()
     {
         if (!await Dialogo.ConfirmarAsync("¿Eliminar el tablero con todas sus listas y tareas? No se puede deshacer.", "Eliminar"))

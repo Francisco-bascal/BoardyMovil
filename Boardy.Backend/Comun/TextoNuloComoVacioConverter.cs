@@ -4,11 +4,13 @@ using System.Text.Json.Serialization;
 namespace Boardy.Backend.Comun
 {
     /// <summary>
-    /// Lee los textos JSON en null como cadena vacía. Los DTOs usan string no nulo para los campos opcionales
-    /// y los servicios hacen Trim() sin chequear null; [Required] sigue rechazando el vacío.
+    /// Conversor JSON: un texto que llega en null se lee como "". Los DTOs usan string no nulo para los
+    /// campos opcionales y los servicios hacen Trim() sin chequear null (antes, un null daba error 500).
+    /// La validación no se debilita: [Required] sigue rechazando el texto vacío.
     /// </summary>
     public class TextoNuloComoVacioConverter : JsonConverter<string>
     {
+        // Hace que el conversor también se llame cuando el valor es null.
         public override bool HandleNull => true;
 
         public override string Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>

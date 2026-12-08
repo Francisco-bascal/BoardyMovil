@@ -1,5 +1,8 @@
 namespace Boardy.Backend.Models
 {
+    /// <summary>
+    /// Un error del sistema registrado a través de ILogger. Solo lo consulta el administrador global.
+    /// </summary>
     public class RegistroError
     {
         public int RegistroErrorId { get; set; }

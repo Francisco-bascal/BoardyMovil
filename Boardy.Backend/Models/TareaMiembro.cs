@@ -1,5 +1,8 @@
 namespace Boardy.Backend.Models
 {
+    /// <summary>
+    /// Miembro del tablero asignado como responsable de una tarea (tabla intermedia Tarea ↔ TableroMiembro).
+    /// </summary>
     public class TareaMiembro
     {
         public int TareaMiembroId { get; set; }

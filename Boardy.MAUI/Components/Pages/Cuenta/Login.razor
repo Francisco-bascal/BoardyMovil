@@ -3,6 +3,12 @@
 @inject AutenticacionServicio Autenticacion
 @inject SesionServicio Sesion
 @inject NavigationManager Navegacion
+@*
+    Pantalla de inicio de sesión. Si se llegó porque la sesión se cortó, muestra el motivo.
+    Abajo: enlace a Registro y a la configuración del servidor.
+    Validación: el EditForm con DataAnnotationsValidator aplica las reglas del DTO antes de enviar
+    (mensajes debajo de cada campo); el backend las vuelve a validar y sus errores se muestran arriba.
+*@
 
 <div class="text-center pt-5 mt-4 mb-4">
     <img src="logo.svg" alt="" width="110" height="110" style="margin:-20px 0 -14px" />
@@ -42,7 +48,7 @@
     private readonly IniciarSesionDto _modelo = new();
     private string? _error;
 
-    // Si se llegó acá porque la sesión se cortó (servidor caído, token vencido), se explica el motivo.
+    // Si la sesión se cerró sola (servidor caído, token vencido), muestra el motivo una vez.
     protected override void OnInitialized()
     {
         _error = Sesion.MotivoCierre;
@@ -50,6 +56,7 @@
     }
     private bool _enviando;
 
+    // Inicia sesión y, si sale bien, va a Mis tableros.
     private async Task IngresarAsync()
     {
         _enviando = true;

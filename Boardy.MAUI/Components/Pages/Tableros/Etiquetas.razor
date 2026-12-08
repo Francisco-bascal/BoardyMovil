@@ -1,6 +1,9 @@
 @page "/tableros/{TableroId:int}/etiquetas"
 @inject TableroServicio TableroServicio
 @inject DialogoServicio Dialogo
+@*
+    Pantalla "Etiquetas" del tablero: alta (nombre + color) y baja. Una etiqueta en uso no se elimina.
+*@
 
 <Encabezado Titulo="Etiquetas" Volver="@($"tableros/{TableroId}")" />
 
@@ -42,8 +45,10 @@ else
     private CrearEtiquetaDto _nueva = new() { Color = "#4C8DFF" };
     private string? _error;
 
+    // Carga las etiquetas.
     protected override Task OnInitializedAsync() => CargarAsync();
 
+    // Recarga la lista.
     private async Task CargarAsync()
     {
         var resultado = await TableroServicio.ListarEtiquetasAsync(TableroId);
@@ -51,6 +56,7 @@ else
         _etiquetas = resultado.Datos ?? new();
     }
 
+    // Crea la etiqueta.
     private async Task CrearAsync()
     {
         var resultado = await TableroServicio.CrearEtiquetaAsync(TableroId, _nueva);
@@ -62,6 +68,7 @@ else
         }
     }
 
+    // Elimina la etiqueta (pide confirmación).
     private async Task EliminarAsync(EtiquetaDto etiqueta)
     {
         if (!await Dialogo.ConfirmarAsync($"¿Eliminar la etiqueta \"{etiqueta.Nombre}\"?", "Eliminar"))

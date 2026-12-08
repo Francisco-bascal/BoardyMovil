@@ -3,8 +3,8 @@ using Microsoft.AspNetCore.Authorization;
 namespace Boardy.Backend.Autorizacion
 {
     /// <summary>
-    /// Exige poder trabajar sobre una tarea: ser Propietario/Administrador de su tablero o ser Operario
-    /// asignado a la tarea.
+    /// Requisito "poder trabajar sobre esta tarea": ser Propietario o Administrador del tablero de la tarea,
+    /// o ser Operario y estar asignado a ella. No lleva datos; la lógica está en TrabajoEnTareaHandler.
     /// </summary>
     public class TrabajoEnTareaRequirement : IAuthorizationRequirement
     {

@@ -1,5 +1,8 @@
 namespace Boardy.Backend.Models
 {
+    /// <summary>
+    /// Estado de tarea propio de un tablero. Todo tablero nace con 3 estados base (fijos) y puede agregar los suyos.
+    /// </summary>
     public class EstadoTarea
     {
         public int EstadoTareaId { get; set; }
@@ -8,7 +11,7 @@ namespace Boardy.Backend.Models
 
         public string Descripcion { get; set; } = string.Empty;
 
-        /// <summary>Estado creado con el tablero (Pendiente, En progreso, Finalizada): no se edita ni elimina.</summary>
+        // Estado creado con el tablero (Pendiente, En progreso, Finalizada): no se edita ni elimina.
         public bool EsBase { get; set; }
 
         public int TableroId { get; set; }
