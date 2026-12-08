@@ -11,6 +11,9 @@ namespace Boardy.Backend.DTOs
         public string Descripcion { get; set; } = string.Empty;
 
         public DateTime FechaCreacion { get; set; }
+
+        /// <summary>Esquema elegido al crear el tablero: Kanban (cada lista es un estado) o libre.</summary>
+        public bool EsKanban { get; set; }
     }
 
     public class TableroDetalleDto

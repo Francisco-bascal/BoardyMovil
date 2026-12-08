@@ -29,7 +29,8 @@ namespace Boardy.Backend.Services
                     TableroId = t.TableroId,
                     Nombre = t.Nombre,
                     Descripcion = t.Descripcion,
-                    FechaCreacion = t.FechaCreacion
+                    FechaCreacion = t.FechaCreacion,
+                    EsKanban = t.EsKanban == true
                 })
                 .ToListAsync(cancellationToken);
         }
@@ -231,7 +232,8 @@ namespace Boardy.Backend.Services
             TableroId = tablero.TableroId,
             Nombre = tablero.Nombre,
             Descripcion = tablero.Descripcion,
-            FechaCreacion = tablero.FechaCreacion
+            FechaCreacion = tablero.FechaCreacion,
+            EsKanban = tablero.EsKanban == true
         };
     }
 }

@@ -27,6 +27,7 @@ else
             <div class="tarjeta-cuerpo">
                 <p class="tarjeta-titulo recortar">@tablero.Nombre</p>
                 <p class="tarjeta-sub recortar">@(string.IsNullOrEmpty(tablero.Descripcion) ? "Sin descripción" : tablero.Descripcion)</p>
+                <p class="tarjeta-sub recortar small mt-1">@(tablero.EsKanban ? "Kanban" : "Libre")</p>
             </div>
             <span class="btn btn-sm btn-outline-light">Ver</span>
         </a>
