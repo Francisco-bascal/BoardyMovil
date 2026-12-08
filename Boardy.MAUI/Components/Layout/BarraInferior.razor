@@ -1,5 +1,6 @@
 @inject SesionServicio Sesion
 @inject MiembroServicio MiembroServicio
+@implements IDisposable
 @*
     Barra de navegación inferior: Tableros, Mis tareas, Invitaciones (con contador de pendientes),
     Panel (solo administrador global) y Perfil.
@@ -38,10 +39,25 @@
 @code {
     private int _pendientes;
 
-    // Cuenta las invitaciones pendientes para el globo rojo de la pestaña.
+    // Cuenta las invitaciones pendientes para el globo rojo de la pestaña y vuelve a contarlas
+    // cada vez que se acepta o rechaza una.
     protected override async Task OnInitializedAsync()
+    {
+        MiembroServicio.InvitacionesRespondidas += AlResponderInvitacion;
+        await ContarPendientesAsync();
+    }
+
+    private async Task ContarPendientesAsync()
     {
         var resultado = await MiembroServicio.ListarRecibidasAsync();
         _pendientes = resultado.Datos?.Count ?? 0;
     }
+
+    private void AlResponderInvitacion() => _ = InvokeAsync(async () =>
+    {
+        await ContarPendientesAsync();
+        StateHasChanged();
+    });
+
+    public void Dispose() => MiembroServicio.InvitacionesRespondidas -= AlResponderInvitacion;
 }

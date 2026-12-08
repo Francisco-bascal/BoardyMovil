@@ -34,9 +34,22 @@ namespace Boardy.MAUI.Servicios
 
         public Task<ResultadoApi<InvitacionTableroDto>> InvitarAsync(int tableroId, CrearInvitacionDto dto) => _api.PostAsync<InvitacionTableroDto>($"api/tableros/{tableroId}/invitaciones", dto);
 
-        public Task<ResultadoApi> AceptarAsync(int invitacionId) => _api.PostAsync($"api/invitaciones/{invitacionId}/aceptar");
+        // Avisa que cambiaron las invitaciones recibidas (la barra inferior recuenta el globo de pendientes).
+        public event Action? InvitacionesRespondidas;
 
-        public Task<ResultadoApi> RechazarAsync(int invitacionId) => _api.PostAsync($"api/invitaciones/{invitacionId}/rechazar");
+        public Task<ResultadoApi> AceptarAsync(int invitacionId) => ResponderAsync($"api/invitaciones/{invitacionId}/aceptar");
+
+        public Task<ResultadoApi> RechazarAsync(int invitacionId) => ResponderAsync($"api/invitaciones/{invitacionId}/rechazar");
+
+        private async Task<ResultadoApi> ResponderAsync(string url)
+        {
+            var resultado = await _api.PostAsync(url);
+            if (resultado.Exito)
+            {
+                InvitacionesRespondidas?.Invoke();
+            }
+            return resultado;
+        }
 
         public Task<ResultadoApi> CancelarAsync(int invitacionId) => _api.PostAsync($"api/invitaciones/{invitacionId}/cancelar");
     }
