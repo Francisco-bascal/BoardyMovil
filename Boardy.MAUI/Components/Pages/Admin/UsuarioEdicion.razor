@@ -30,10 +30,15 @@
             <InputText class="form-control" type="email" @bind-Value="_modelo.Email" />
             <ValidationMessage For="() => _modelo.Email" />
         </div>
-        <div class="mb-4">
+        <div class="mb-3">
             <label class="form-label">Nueva contraseña</label>
             <InputText class="form-control" type="password" placeholder="Dejala vacía para no cambiarla" @bind-Value="_modelo.NuevaContrasena" autocomplete="new-password" />
             <ValidationMessage For="() => _modelo.NuevaContrasena" />
+        </div>
+        <div class="mb-4">
+            <label class="form-label">Repetir nueva contraseña</label>
+            <InputText class="form-control" type="password" @bind-Value="_modelo.ConfirmarNuevaContrasena" autocomplete="new-password" />
+            <ValidationMessage For="() => _modelo.ConfirmarNuevaContrasena" />
         </div>
         <button class="btn btn-primary w-100" type="submit">Guardar</button>
     </EditForm>
@@ -88,6 +93,7 @@
         if (string.IsNullOrWhiteSpace(_modelo.NuevaContrasena))
         {
             _modelo.NuevaContrasena = null;
+            _modelo.ConfirmarNuevaContrasena = null;
         }
 
         var resultado = await UsuarioServicio.EditarAsync(UsuarioId, _modelo);

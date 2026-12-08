@@ -18,11 +18,16 @@
         <InputText class="form-control" type="email" placeholder="email@dominio.com" @bind-Value="Modelo.Email" />
         <ValidationMessage For="() => Modelo.Email" />
     </div>
-    <div class="mb-4">
+    <div class="mb-3">
         <label class="form-label">Contraseña</label>
         <InputText class="form-control" type="password" @bind-Value="Modelo.Contrasena" autocomplete="new-password" />
         <div class="form-text text-muted">Mínimo 6 caracteres, con mayúscula, minúscula, número y símbolo.</div>
         <ValidationMessage For="() => Modelo.Contrasena" />
+    </div>
+    <div class="mb-4">
+        <label class="form-label">Repetir contraseña</label>
+        <InputText class="form-control" type="password" @bind-Value="Modelo.ConfirmarContrasena" autocomplete="new-password" />
+        <ValidationMessage For="() => Modelo.ConfirmarContrasena" />
     </div>
 
     <button class="btn btn-primary w-100" type="submit" disabled="@Enviando">@TextoBoton</button>

@@ -40,6 +40,10 @@ namespace Boardy.MAUI.Modelos
         [Required(ErrorMessage = "La nueva contraseña es obligatoria")]
         [StringLength(100, MinimumLength = 6, ErrorMessage = "La contraseña debe tener entre {2} y {1} caracteres.")]
         public string ContrasenaNueva { get; set; } = string.Empty;
+
+        [Required(ErrorMessage = "Repetí la nueva contraseña")]
+        [Compare(nameof(ContrasenaNueva), ErrorMessage = "Las contraseñas no coinciden.")]
+        public string ConfirmarContrasenaNueva { get; set; } = string.Empty;
     }
 
     public class UsuarioBusquedaDto

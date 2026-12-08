@@ -57,6 +57,10 @@
             <InputText class="form-control" type="password" placeholder="Nueva contraseña" @bind-Value="_contrasena.ContrasenaNueva" autocomplete="new-password" />
             <ValidationMessage For="() => _contrasena.ContrasenaNueva" />
         </div>
+        <div class="mb-3">
+            <InputText class="form-control" type="password" placeholder="Repetir nueva contraseña" @bind-Value="_contrasena.ConfirmarContrasenaNueva" autocomplete="new-password" />
+            <ValidationMessage For="() => _contrasena.ConfirmarContrasenaNueva" />
+        </div>
         <button class="btn btn-outline-light w-100" type="submit">Cambiar contraseña</button>
     </EditForm>
 </div>
