@@ -4,7 +4,7 @@
 @*
     Pantalla "Detalle del tablero": chips de listas (con cantidad de tareas) y las tareas de la lista elegida.
     Acciones según el rol (PermisosTablero): Propietario y Administrador ven editar tablero, + Lista,
-    Editar lista, Etiquetas, Estados, Auditoría y el botón + para crear tareas.
+    el lápiz flotante de editar lista (junto al +), Etiquetas, Estados, Auditoría y el botón + para crear tareas.
     En Kanban, "+ Lista" solo aparece si queda algún estado sin lista.
     Recuerda la última lista elegida en cada tablero: al volver de una tarea se muestra esa lista y no la primera.
 *@
@@ -36,7 +36,8 @@ else
         <p class="text-muted small mb-3">@_tablero.Descripcion</p>
     }
 
-    <div class="chips mb-3">
+    @* Espacio extra para que el overflow-x de .chips no recorte el brillo (reducido) de "+ Lista". *@
+    <div class="chips mb-3" style="padding:6px 6px 4px;margin:0 -6px">
         @foreach (var lista in _listas)
         {
             <button class="chip @(lista.ListaTareaId == _listaSeleccionadaId ? "activo" : "")" @onclick="() => SeleccionarLista(lista.ListaTareaId)">
@@ -45,7 +46,7 @@ else
         }
         @if (PuedeCrearLista)
         {
-            <a class="chip chip-neon text-decoration-none" href="tableros/@TableroId/listas/nueva">+ Lista</a>
+            <a class="chip chip-neon text-decoration-none" style="box-shadow:0 0 4px rgba(106,162,255,.4)" href="tableros/@TableroId/listas/nueva">+ Lista</a>
         }
     </div>
 
@@ -58,7 +59,7 @@ else
         @if (PuedeAdministrar && ListaSeleccionada is not null)
         {
             <div class="d-flex gap-2 mb-3">
-                <a class="btn btn-sm btn-neon" href="tableros/@TableroId/listas/@ListaSeleccionada.ListaTareaId/editar">Editar lista</a>
+                <a class="btn btn-sm btn-outline-light" href="tableros/@TableroId/listas/@ListaSeleccionada.ListaTareaId/editar">Editar lista</a>
                 <a class="btn btn-sm btn-outline-light" href="tableros/@TableroId/etiquetas">Etiquetas</a>
                 <a class="btn btn-sm btn-outline-light" href="tableros/@TableroId/estados">Estados</a>
                 <a class="btn btn-sm btn-outline-light" href="tableros/@TableroId/auditoria">Auditoría</a>
@@ -72,11 +73,17 @@ else
 
         @foreach (var tarea in TareasDeLista)
         {
-            <a class="tarjeta text-reset text-decoration-none" href="tareas/@tarea.TareaId">
+            @* Tarjeta más alta: título, descripción en hasta 2 líneas, prioridad, fechas y etiquetas. *@
+            <a class="tarjeta text-reset text-decoration-none" style="padding:18px 14px;min-height:104px" href="tareas/@tarea.TareaId">
                 <div class="tarjeta-cuerpo">
                     <p class="tarjeta-titulo recortar">@tarea.Titulo</p>
+                    @if (!string.IsNullOrEmpty(tarea.Descripcion))
+                    {
+                        <p class="tarjeta-sub" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">@tarea.Descripcion</p>
+                    }
                     <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
                         <span class="etiqueta prioridad-@tarea.Prioridad">@tarea.Prioridad</span>
+                        <span class="tarjeta-sub m-0">Creada @tarea.FechaCreacion.ToLocalTime().ToString("dd/MM")</span>
                         @if (tarea.FechaVencimiento is { } vence)
                         {
                             <span class="tarjeta-sub m-0">Vence @vence.ToString("dd/MM")</span>
@@ -98,6 +105,11 @@ else
 
         @if (PuedeAdministrar && ListaSeleccionada is not null)
         {
+            @* Lápiz a la izquierda del +: edita la lista seleccionada (tono secundario para distinguirlo de crear). *@
+            <a class="boton-flotante" style="right:88px;background:var(--superficie);border:1px solid var(--acento-hover);box-shadow:none"
+               href="tableros/@TableroId/listas/@ListaSeleccionada.ListaTareaId/editar" aria-label="Editar lista">
+                <Icono Nombre="editar" Tamano="22" />
+            </a>
             <a class="boton-flotante" href="listas/@ListaSeleccionada.ListaTareaId/tareas/nueva?tableroId=@TableroId" aria-label="Nueva tarea">
                 <Icono Nombre="mas" Tamano="26" />
             </a>
