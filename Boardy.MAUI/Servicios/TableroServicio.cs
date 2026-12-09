@@ -34,6 +34,9 @@ namespace Boardy.MAUI.Servicios
 
         public Task<ResultadoApi> EliminarListaAsync(int listaTareaId) => _api.DeleteAsync($"api/listas/{listaTareaId}");
 
+        public Task<ResultadoApi> ReordenarListaAsync(int listaTareaId, int nuevoOrden) =>
+            _api.PutAsync($"api/listas/{listaTareaId}/orden", new ReordenarDto { NuevoOrden = nuevoOrden });
+
         public Task<ResultadoApi<List<EtiquetaDto>>> ListarEtiquetasAsync(int tableroId) => _api.GetAsync<List<EtiquetaDto>>($"api/tableros/{tableroId}/etiquetas");
 
         public Task<ResultadoApi<EtiquetaDto>> CrearEtiquetaAsync(int tableroId, CrearEtiquetaDto dto) => _api.PostAsync<EtiquetaDto>($"api/tableros/{tableroId}/etiquetas", dto);

@@ -44,6 +44,20 @@
     <button class="btn btn-primary w-100" type="submit" disabled="@_enviando">Guardar</button>
 </EditForm>
 
+@if (!EsNueva && _cantidadListas > 1)
+{
+    @* Mover: elige la posición y la aplica al instante; el backend renumera las demás listas. *@
+    <div class="d-flex gap-2 mt-4">
+        <select class="form-select" @bind="_nuevaPosicion" aria-label="Posición de la lista">
+            @for (var posicion = 1; posicion <= _cantidadListas; posicion++)
+            {
+                <option value="@posicion">Posición @posicion@(posicion == _posicionActual ? " (actual)" : "")</option>
+            }
+        </select>
+        <button class="btn btn-outline-light" @onclick="MoverAsync" disabled="@(_enviando || _nuevaPosicion == _posicionActual)">Mover</button>
+    </div>
+}
+
 @if (!EsNueva)
 {
     <button class="btn btn-outline-danger w-100 mt-3" @onclick="EliminarAsync" disabled="@_enviando">Eliminar lista</button>
@@ -59,6 +73,9 @@
     private bool _esKanban;
     private string? _error;
     private bool _enviando;
+    private int _cantidadListas;
+    private int _posicionActual;
+    private int _nuevaPosicion;
 
     private bool EsNueva => ListaTareaId is null;
 
@@ -69,6 +86,12 @@
         var listas = await TableroServicio.ListarListasAsync(TableroId);
         _error = tablero.Error ?? listas.Error;
         _esKanban = tablero.Datos?.EsKanban == true;
+
+        // Posición actual = lugar de la lista ordenada por Orden (1, 2, 3...).
+        var ordenadas = (listas.Datos ?? new()).OrderBy(l => l.Orden).ToList();
+        _cantidadListas = ordenadas.Count;
+        _posicionActual = ordenadas.FindIndex(l => l.ListaTareaId == ListaTareaId) + 1;
+        _nuevaPosicion = _posicionActual;
 
         var lista = listas.Datos?.FirstOrDefault(l => l.ListaTareaId == ListaTareaId);
         if (lista is not null)
@@ -93,6 +116,22 @@
         var resultado = EsNueva
             ? await TableroServicio.CrearListaAsync(TableroId, _modelo)
             : await TableroServicio.ActualizarListaAsync(ListaTareaId!.Value, _modelo);
+        _enviando = false;
+
+        if (resultado.Exito)
+        {
+            Navegacion.NavigateTo($"tableros/{TableroId}", replace: true);
+            return;
+        }
+
+        _error = resultado.Error;
+    }
+
+    // Mueve la lista a la posición elegida y vuelve al tablero (los cambios sin guardar del formulario no se envían).
+    private async Task MoverAsync()
+    {
+        _enviando = true;
+        var resultado = await TableroServicio.ReordenarListaAsync(ListaTareaId!.Value, _nuevaPosicion);
         _enviando = false;
 
         if (resultado.Exito)

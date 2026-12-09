@@ -47,9 +47,9 @@ namespace Boardy.MAUI.Modelos
     // Entrada para crear una tarea (la lista viene en la URL).
     public class CrearTareaDto
     {
-        // Validación: obligatorio, máximo 200 caracteres.
+        // Validación: obligatorio, máximo 100 caracteres.
         [Required(ErrorMessage = "El título es obligatorio")]
-        [StringLength(200, ErrorMessage = "El título no puede superar los {1} caracteres.")]
+        [StringLength(100, ErrorMessage = "El título no puede superar los {1} caracteres.")]
         [Display(Name = "Título")]
         public string Titulo { get; set; } = string.Empty;
 
