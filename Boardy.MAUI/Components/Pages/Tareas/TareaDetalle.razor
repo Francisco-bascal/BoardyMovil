@@ -8,7 +8,7 @@
     Pantalla "Detalle de tarea": datos, estado, lista, responsables, etiquetas y comentarios.
     Permisos de la interfaz (espejo de las políticas del backend):
       - Editar, asignar/quitar responsables: Propietario o Administrador.
-      - Cambiar estado, mover y poner/quitar etiquetas: Propietario/Administrador u Operario asignado.
+      - Cambiar estado, mover (de lista o de posición) y poner/quitar etiquetas: Propietario/Administrador u Operario asignado.
       - Comentar: Operario o superior. Borrar un comentario: el autor (si puede colaborar) o un administrador.
     En Kanban el estado se cambia moviendo la tarea, por eso solo se ofrecen estados que tienen lista.
 *@
@@ -67,6 +67,18 @@ else
                     @foreach (var lista in _listas)
                     {
                         <option value="@lista.ListaTareaId">@lista.Nombre</option>
+                    }
+                </select>
+            }
+
+            @if (CantidadEnLista > 1)
+            {
+                @* Posición dentro de la lista actual: se aplica al elegirla; el backend renumera las demás. *@
+                <label class="form-label mt-2">Posición en la lista</label>
+                <select class="form-select" value="@_tarea.Orden" @onchange="CambiarPosicionAsync">
+                    @for (var posicion = 1; posicion <= CantidadEnLista; posicion++)
+                    {
+                        <option value="@posicion">Posición @posicion</option>
                     }
                 </select>
             }
@@ -182,6 +194,7 @@ else
     private List<EtiquetaDto> _etiquetasTablero = new();
     private List<TableroMiembroDto> _miembrosTablero = new();
     private List<ComentarioDto> _comentarios = new();
+    private List<TareaDto> _tareasTablero = new();
     private CrearComentarioDto _nuevoComentario = new();
     private string? _error;
 
@@ -197,6 +210,9 @@ else
     private IEnumerable<EstadoTareaDto> EstadosDisponibles => _esKanban
         ? _estados.Where(e => _listas.Any(l => l.EstadoTareaId == e.EstadoTareaId))
         : _estados;
+
+    // Tareas de la lista actual contando esta (las demás no cambian de lista desde esta pantalla).
+    private int CantidadEnLista => _tareasTablero.Count(t => t.ListaTareaId == _tarea!.ListaTareaId && t.TareaId != TareaId) + 1;
 
     private IEnumerable<TableroMiembroDto> MiembrosSinAsignar =>
         _miembrosTablero.Where(m => _tarea!.Miembros.All(a => a.TableroMiembroId != m.TableroMiembroId));
@@ -221,6 +237,7 @@ else
         var consultaEtiquetas = TableroServicio.ListarEtiquetasAsync(tableroId);
         var consultaMiembros = MiembroServicio.ListarAsync(tableroId);
         var consultaComentarios = TareaServicio.ListarComentariosAsync(TareaId);
+        var consultaTareas = TareaServicio.ListarPorTableroAsync(tableroId);
 
         var tablero = await consultaTablero;
         _rol = tablero.Datos?.RolUsuario ?? string.Empty;
@@ -230,6 +247,7 @@ else
         _etiquetasTablero = (await consultaEtiquetas).Datos ?? new();
         _miembrosTablero = (await consultaMiembros).Datos ?? new();
         _comentarios = (await consultaComentarios).Datos ?? new();
+        _tareasTablero = (await consultaTareas).Datos ?? new();
         _tarea = tarea.Datos;
     }
 
@@ -248,6 +266,15 @@ else
         if (int.TryParse(e.Value?.ToString(), out var listaId))
         {
             Aplicar(await TareaServicio.MoverAsync(TareaId, new MoverTareaDto { ListaTareaId = listaId }));
+        }
+    }
+
+    // Mueve la tarea a otra posición dentro de su misma lista.
+    private async Task CambiarPosicionAsync(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var posicion) && posicion != _tarea!.Orden)
+        {
+            Aplicar(await TareaServicio.MoverAsync(TareaId, new MoverTareaDto { ListaTareaId = _tarea.ListaTareaId, NuevoOrden = posicion }));
         }
     }
 
