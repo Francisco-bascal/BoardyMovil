@@ -6,6 +6,7 @@
     Acciones según el rol (PermisosTablero): Propietario y Administrador ven editar tablero, + Lista,
     Editar lista, Etiquetas, Estados, Auditoría y el botón + para crear tareas.
     En Kanban, "+ Lista" solo aparece si queda algún estado sin lista.
+    Recuerda la última lista elegida en cada tablero: al volver de una tarea se muestra esa lista y no la primera.
 *@
 
 <Encabezado Titulo="@(_tablero?.Nombre ?? "Tablero")" Volver="tableros">
@@ -38,7 +39,7 @@ else
     <div class="chips mb-3">
         @foreach (var lista in _listas)
         {
-            <button class="chip @(lista.ListaTareaId == _listaSeleccionadaId ? "activo" : "")" @onclick="() => _listaSeleccionadaId = lista.ListaTareaId">
+            <button class="chip @(lista.ListaTareaId == _listaSeleccionadaId ? "activo" : "")" @onclick="() => SeleccionarLista(lista.ListaTareaId)">
                 @lista.Nombre (@_tareas.Count(t => t.ListaTareaId == lista.ListaTareaId))
             </button>
         }
@@ -112,6 +113,10 @@ else
     private List<TareaDto>? _tareas;
     private List<EstadoTareaDto>? _estados;
     private int? _listaSeleccionadaId;
+
+    // Última lista elegida por tablero (TableroId → ListaTareaId). Static: sobrevive a la navegación
+    // porque cada visita crea un componente nuevo. Solo vive mientras la app está abierta.
+    private static readonly Dictionary<int, int> _ultimaListaPorTablero = new();
     private string? _error;
 
     private bool PuedeAdministrar => _tablero is not null && PermisosTablero.PuedeAdministrar(_tablero.RolUsuario);
@@ -147,6 +152,18 @@ else
         _listas = listas.Datos?.OrderBy(l => l.Orden).ToList();
         _tareas = tareas.Datos;
         _estados = estados.Datos;
-        _listaSeleccionadaId ??= _listas?.FirstOrDefault()?.ListaTareaId;
+
+        // Vuelve a la última lista elegida si todavía existe; si no, la primera.
+        var recordada = _ultimaListaPorTablero.GetValueOrDefault(TableroId);
+        _listaSeleccionadaId = _listas?.Any(l => l.ListaTareaId == recordada) == true
+            ? recordada
+            : _listas?.FirstOrDefault()?.ListaTareaId;
+    }
+
+    // Marca la lista elegida y la recuerda para la próxima visita al tablero.
+    private void SeleccionarLista(int listaTareaId)
+    {
+        _listaSeleccionadaId = listaTareaId;
+        _ultimaListaPorTablero[TableroId] = listaTareaId;
     }
 }
