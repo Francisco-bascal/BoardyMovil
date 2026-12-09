@@ -60,7 +60,7 @@
         try
         {
             // Cualquier respuesta HTTP (incluso 401) confirma que el backend está ahí.
-            using var respuesta = await Http.GetAsync(new Uri(uri, "api/catalogos/estados-tarea"));
+            using var respuesta = await Http.GetAsync(new Uri(uri, "api/catalogos/roles-miembro"));
             _aviso = "El servidor responde correctamente.";
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)

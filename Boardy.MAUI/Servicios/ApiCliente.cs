@@ -63,16 +63,17 @@ namespace Boardy.MAUI.Servicios
             Content = cuerpo is null ? null : JsonContent.Create(cuerpo, cuerpo.GetType(), options: OpcionesJson)
         };
 
-        // Envía la request y devuelve el resultado:
-        //   - Sin conexión o timeout (10 s) → error; si había sesión, se cierra y se vuelve al login.
-        //   - 2xx → éxito con los datos deserializados (204 o sin tipo → sin datos).
-        //   - 401 con sesión → el token venció o fue invalidado: se cierra la sesión.
-        //   - Otro error → mensaje leído del cuerpo (LeerErrorAsync).
+        // Envía la request y la convierte en un ResultadoApi<T> (único punto de la app que usa la red).
+        //   - T: tipo esperado en la respuesta; T = object cuando la llamada no devuelve datos.
+        //   - Nunca lanza excepciones: la pantalla solo mira Exito / Error.
         private async Task<ResultadoApi<T>> EnviarAsync<T>(HttpRequestMessage solicitud)
         {
-            // La URL base se resuelve en cada llamada: puede cambiarse desde la pantalla "Servidor".
+            // 1. URL: ruta relativa ("api/tableros/5") + URL base guardada en Preferences.
+            //    Se resuelve en cada llamada porque el servidor se puede cambiar desde la pantalla "Servidor".
             solicitud.RequestUri = new Uri(new Uri(ConfiguracionApi.UrlBase), solicitud.RequestUri!.OriginalString);
 
+            // 2. Token: si hay sesión se adjunta el JWT como "Authorization: Bearer".
+            //    La app no lo valida: lo valida el backend (firma, vencimiento, usuario activo, sello).
             if (_sesion.Token is not null)
             {
                 solicitud.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _sesion.Token);
@@ -80,6 +81,10 @@ namespace Boardy.MAUI.Servicios
 
             HttpResponseMessage respuesta;
 
+            // 3. Envío: solo se atrapan los casos sin respuesta HTTP.
+            //    - HttpRequestException: servidor caído o sin internet.
+            //    - TaskCanceledException: timeout de 10 s (MauiProgram).
+            //    - Un 4xx/5xx no es excepción: se trata en el paso 4.
             try
             {
                 respuesta = await _http.SendAsync(solicitud);
@@ -88,8 +93,7 @@ namespace Boardy.MAUI.Servicios
             {
                 const string sinConexion = "No se pudo conectar con el servidor. Revisá tu conexión o cambiá la URL del servidor.";
 
-                // Con sesión iniciada se vuelve al login, que es donde se puede cambiar la URL.
-                // shortcut: un solo corte (o una respuesta que supera el timeout) ya cierra la sesión; si molesta, contar fallos seguidos.
+                // Con sesión: se cierra y se vuelve al login, donde está "Cambiar servidor".
                 if (_sesion.Token is not null)
                 {
                     _sesion.Cerrar(sinConexion);
@@ -98,8 +102,10 @@ namespace Boardy.MAUI.Servicios
                 return ResultadoApi<T>.Fallo(sinConexion);
             }
 
+            // 4. Respuesta ("using" libera la conexión al terminar).
             using (respuesta)
             {
+                // 2xx → éxito; se deserializa a T salvo que sea 204 o que T sea object.
                 if (respuesta.IsSuccessStatusCode)
                 {
                     var datos = respuesta.StatusCode == HttpStatusCode.NoContent || typeof(T) == typeof(object)
@@ -108,6 +114,8 @@ namespace Boardy.MAUI.Servicios
                     return ResultadoApi<T>.Ok(datos);
                 }
 
+                // 401 con sesión → token vencido o invalidado (cambio de contraseña, cuenta desactivada): se cierra la sesión.
+                // 401 sin sesión → login fallido: sigue como error común.
                 if (respuesta.StatusCode == HttpStatusCode.Unauthorized && _sesion.Token is not null)
                 {
                     const string sesionVencida = "Tu sesión venció. Iniciá sesión de nuevo.";
@@ -115,6 +123,7 @@ namespace Boardy.MAUI.Servicios
                     return ResultadoApi<T>.Fallo(sesionVencida);
                 }
 
+                // Otro error (400, 403, 404, 409, 500) → mensaje del ProblemDetails del backend.
                 return ResultadoApi<T>.Fallo(await LeerErrorAsync(respuesta));
             }
         }
